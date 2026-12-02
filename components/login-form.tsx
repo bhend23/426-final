@@ -2,58 +2,124 @@
 
 import { useState, type FormEvent } from "react";
 import ErrorText from "@/components/error-text";
-import { LoginForm as LoginModel } from "@/server/models/inputs";
+import { LoginForm as LoginModel, SignupForm } from "@/server/models/inputs";
 import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
+import { api } from "@/utils/trpc/api";
+
+type Result = { error: string } | "signed-in" | "confirm-email";
 
 export default function LoginForm() {
+  const supabase = createSupabaseComponentClient();
+  const apiUtils = api.useUtils();
+  const [isSignup, setIsSignup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [done, setDone] = useState<"signed-in" | "confirm-email" | null>(null);
+
+  async function logIn(form: FormData): Promise<Result> {
+    const parsed = LoginModel.safeParse(Object.fromEntries(form));
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    return error ? { error: error.message } : "signed-in";
+  }
+
+  async function signUp(form: FormData): Promise<Result> {
+    const parsed = SignupForm.safeParse(Object.fromEntries(form));
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    const { username, email, password } = parsed.data;
+    const available = await apiUtils.profiles.isUsernameAvailable.fetch(
+      { username },
+      { staleTime: 0 },
+    );
+    if (!available) return { error: "That username is taken" };
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { username } }, // read by the profile trigger
+    });
+    if (error) return { error: error.message };
+    return data.session ? "signed-in" : "confirm-email";
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setError(null);
-
-    const parsed = LoginModel.safeParse(Object.fromEntries(form));
-    if (!parsed.success) {
-      setError(parsed.error.issues[0].message);
-      return;
-    }
-
     setPending(true);
     try {
-      const supabase = createSupabaseComponentClient();
-      const { error } = await supabase.auth.signInWithPassword(parsed.data);
-      if (error) setError(error.message);
-      else setLoggedIn(true); // TODO: go to the home page once it exists
+      const result = await (isSignup ? signUp(form) : logIn(form));
+      if (typeof result === "string") setDone(result); // TODO: go to the home page once it exists
+      else setError(result.error);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Couldn't reach the server. Check your connection and try again.");
     }
     setPending(false);
   }
 
-  if (loggedIn) return <p role="status">You&apos;re logged in.</p>;
+  if (done) {
+    return (
+      // data-signed-in makes the crowd jump (see globals.css)
+      <p
+        role="status"
+        data-signed-in={done === "signed-in" || undefined}
+        className="on-scene text-center text-2xl"
+      >
+        {done === "signed-in"
+          ? "You're logged in."
+          : "Check your email to confirm your account."}
+      </p>
+    );
+  }
 
   return (
     // method="post" keeps passwords out of the URL if submitted before hydration
-    <form method="post" onSubmit={onSubmit} noValidate className="space-y-3">
-      <h1>Log in</h1>
-      <label className="block">
-        Email <input name="email" type="email" autoComplete="email" />
-      </label>
-      <label className="block">
-        Password{" "}
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-        />
-      </label>
+    <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
+      {isSignup && (
+        <Field label="Username" name="username" autoComplete="username" />
+      )}
+      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field
+        // Remount so a password typed for one mode isn't reused in the other
+        key={isSignup ? "new" : "current"}
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete={isSignup ? "new-password" : "current-password"}
+      />
       <ErrorText message={error} />
-      <button type="submit" disabled={pending}>
-        Log in
-      </button>
+      <div className="space-y-4 pt-2">
+        <button
+          type="submit"
+          disabled={pending}
+          className="pixel-button pixel-button-primary"
+        >
+          {isSignup ? "Create account" : "Log in"}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          className="pixel-button pixel-button-secondary"
+          onClick={() => {
+            setIsSignup(!isSignup);
+            setError(null);
+          }}
+        >
+          {isSignup ? "Back to log in" : "Sign up"}
+        </button>
+      </div>
     </form>
+  );
+}
+
+function Field({
+  label,
+  ...input
+}: { label: string } & React.ComponentProps<"input">) {
+  return (
+    <label className="block text-lg">
+      <span className="on-scene">{label}</span>
+      <input className="pixel-input" {...input} />
+    </label>
   );
 }

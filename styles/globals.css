@@ -1,45 +1,369 @@
 @import "tailwindcss";
 
-/* Minimal defaults only. Replace when the real design starts. */
+@theme {
+  --color-night: #2d1a1c;
+  --color-night-deep: #080e22;
+  --color-carolina: #4b9cd3;
+  --color-marigold: #f5b841;
+  --color-marigold-deep: #a86a1a;
+  --color-danger: #ff9d8f;
+  --font-sans: var(--font-pixelify), monospace;
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 }
 
 body {
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
+  background: var(--color-night);
+  color: var(--color-white);
+  font-family: var(--font-sans);
 }
 
-h1 {
+/* Title screen ------------------------------------------------------------ */
+
+.title-screen {
+  /* One art pixel. Sizes here match the drawings in components/pixel. */
+  --px: 2px;
+  --bar-h: calc(58 * var(--px));
+  --form-w: 20rem;
+  --logo-w: 34rem;
+  --gutter: max(3rem, calc(50% - var(--form-w) / 2 - 12px));
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  overflow: hidden;
+  padding: calc(var(--bar-h) + 1rem) 3rem 9.5rem;
+}
+
+@media (min-width: 640px) and (min-height: 640px) {
+  .title-screen {
+    --px: 3px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .title-screen {
+    padding-bottom: 1.5rem;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 860px) {
+  .title-screen {
+    --px: 4px;
+  }
+}
+
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .title-screen {
+    --px: 5px;
+  }
+}
+
+.title-content {
+  position: relative;
+  width: 100%;
+  max-width: var(--logo-w);
+}
+
+.title-content > :not(.logo) {
+  max-width: var(--form-w);
+  margin-inline: auto;
+}
+
+.logo {
+  margin-bottom: clamp(1rem, 4vh, 3rem);
+  filter: drop-shadow(0 0 4px var(--color-carolina))
+    drop-shadow(0 0 10px var(--color-carolina))
+    drop-shadow(0 0 28px var(--color-carolina));
+}
+
+.logo svg {
+  display: block;
+  width: 100%;
+}
+
+@media (min-width: 640px) and (max-height: 779px) {
+  .title-screen {
+    --logo-w: 24rem;
+    padding-bottom: 1.5rem;
+  }
+}
+
+/* Text on the scene, kept clear of the floorboards */
+.on-scene {
+  background: var(--color-night);
+  padding-inline: 4px;
+}
+
+/* Dive bar ------------------------------------------------------------------ */
+
+.scene {
+  display: block;
+  flex: none;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  overflow: hidden;
+}
+
+.floor {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Floor on either side of the form. Groups are placed outward from it. */
+.room {
+  position: absolute;
+  inset-block: var(--bar-h) 0;
+  display: none;
+  width: var(--gutter);
+}
+
+.room-left {
+  left: 0;
+}
+
+.room-right {
+  right: 0;
+}
+
+.group {
+  position: absolute;
+  top: calc(var(--y) * var(--px));
+}
+
+.room-left .group {
+  right: calc(var(--x) * var(--px));
+}
+
+.room-right .group {
+  left: calc(var(--x) * var(--px));
+}
+
+@media (max-width: 639px) {
+  .room-small {
+    display: block;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .room-medium {
+    display: block;
+  }
+}
+
+@media (min-width: 1280px) {
+  .room-wide {
+    display: block;
+  }
+}
+
+.room-bottom {
+  inset-block: auto 0;
+  height: calc(70 * var(--px));
+}
+
+@media (max-height: 1399px) {
+  .room-wide.room-tall {
+    display: none;
+  }
+}
+
+@media (max-height: 1179px) {
+  .room-medium.room-tall {
+    display: none;
+  }
+}
+
+/* Pixel controls ---------------------------------------------------------- */
+
+.pixel-button,
+.pixel-input {
+  --notch: 4px;
+  display: block;
+  width: 100%;
+  /* Cut one notch out of each corner */
+  clip-path: polygon(
+    var(--notch) 0, calc(100% - var(--notch)) 0,
+    calc(100% - var(--notch)) var(--notch), 100% var(--notch),
+    100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)),
+    calc(100% - var(--notch)) 100%, var(--notch) 100%,
+    var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch)),
+    0 var(--notch), var(--notch) var(--notch)
+  );
+}
+
+.pixel-button {
+  padding: 0.6rem 1rem 0.9rem;
   font-size: 1.5rem;
-  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  background: var(--face);
+  color: var(--ink);
+  box-shadow:
+    inset 0 4px var(--shine),
+    inset 0 -8px var(--shade);
 }
 
-h2 {
-  margin-top: 1.5rem;
+.pixel-button-primary {
+  --face: var(--color-marigold);
+  --shine: #ffe09a;
+  --shade: var(--color-marigold-deep);
+  --ink: var(--color-night-deep);
+}
+
+.pixel-button-secondary {
+  --face: #2a3d73;
+  --shine: #4a62a6;
+  --shade: #18264f;
+  --ink: var(--color-white);
+}
+
+.pixel-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.pixel-button:active:not(:disabled) {
+  padding: 0.85rem 1rem 0.65rem;
+  box-shadow: inset 0 4px var(--shade);
+}
+
+.pixel-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.pixel-input {
+  margin-top: 0.25rem;
+  border: 4px solid #5d76b8;
+  background: var(--color-night-deep);
+  padding: 0.5rem 0.75rem;
   font-size: 1.25rem;
-  font-weight: 600;
 }
 
-a {
-  text-decoration: underline;
+/* clip-path would cut off an outline, so focus is drawn inside */
+.pixel-input:focus-visible {
+  border-color: var(--color-marigold);
+  outline: none;
 }
 
-input,
-select,
-button {
-  border: 1px solid currentColor;
-  padding: 0.25rem 0.5rem;
+.pixel-button:focus-visible {
+  outline: 4px solid var(--color-white);
+  outline-offset: -4px;
 }
 
-button:disabled {
-  opacity: 0.5;
+/* Motion: stepped, like sprite frames -------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo {
+    animation: glow 2.4s steps(4, jump-none) infinite alternate;
+  }
+
+  /* Conversations: bubbles come and go at different times */
+  .bubble {
+    animation: blink 4s steps(1) infinite;
+  }
+
+  .group:nth-child(2n) .bubble,
+  .scene:nth-child(2n) .bubble {
+    animation-delay: -1.3s;
+  }
+
+  .group:nth-child(3n) .bubble,
+  .scene:nth-child(3n) .bubble {
+    animation-delay: -2.9s;
+  }
+
+  .dart {
+    animation: throw 3s steps(1) infinite;
+  }
+
+  .scuffle {
+    animation: scuffle 0.8s steps(1) infinite;
+  }
+
+  .neon-flicker {
+    animation: flicker 5s steps(1) infinite;
+  }
+
+  .title-screen:has([data-signed-in]) .person {
+    animation: hop 0.4s steps(1) 6;
+  }
+
+  .title-screen:has([data-signed-in]) .person:nth-of-type(even) {
+    animation-delay: 0.2s;
+  }
 }
 
-th,
-td {
-  padding: 0.25rem 0.75rem 0.25rem 0;
-  text-align: left;
+@keyframes glow {
+  from {
+    filter: drop-shadow(0 0 3px var(--color-carolina))
+      drop-shadow(0 0 8px var(--color-carolina))
+      drop-shadow(0 0 20px var(--color-carolina));
+  }
+  to {
+    filter: drop-shadow(0 0 5px var(--color-carolina))
+      drop-shadow(0 0 12px var(--color-carolina))
+      drop-shadow(0 0 36px var(--color-carolina));
+  }
+}
+
+@keyframes blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+/* A tube that dips now and then. Well under three flashes a second. */
+@keyframes flicker {
+  80%,
+  90% {
+    opacity: 0.35;
+  }
+  84%,
+  94% {
+    opacity: 1;
+  }
+}
+
+/* Inside the SVGs, 1px is one art pixel */
+@keyframes throw {
+  0%,
+  70% {
+    transform: none;
+  }
+  76% {
+    transform: translateX(-6px);
+  }
+  82% {
+    transform: translateX(-13px);
+  }
+}
+
+@keyframes scuffle {
+  25% {
+    transform: translate(1px, 0);
+  }
+  50% {
+    transform: translate(0, -1px);
+  }
+  75% {
+    transform: translate(-1px, 0);
+  }
+}
+
+@keyframes hop {
+  50% {
+    transform: translateY(-1px);
+  }
 }

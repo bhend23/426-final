@@ -1,4 +1,4 @@
-# Untitled
+# POSSE
 
 A daily fill-in-the-blank party game for friend groups, built with Next.js (App Router), Supabase, Drizzle ORM, tRPC and React Query.
 
