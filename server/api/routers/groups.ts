@@ -1,0 +1,159 @@
+/** Groups, membership and leaderboards. */
+import { TRPCError } from "@trpc/server";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { groupMembersTable } from "@/server/db/schema";
+import {
+  DraftGroup,
+  GroupIdentity,
+  JoinCode,
+  LeaderboardPeriod,
+} from "@/server/models/inputs";
+import { Group, GroupDetails, LeaderboardRow } from "@/server/models/responses";
+import {
+  addDays,
+  biggestFanId,
+  currentStreak,
+  scoreRound,
+  todayIn,
+} from "../scoring";
+import { createTRPCRouter, protectedProcedure } from "../trpc";
+
+const profileColumns = { id: true, username: true, avatarUrl: true } as const;
+
+/** Every group the user belongs to (RLS hides the rest). */
+const getGroups = protectedProcedure
+  .output(Group.array())
+  .query(({ ctx }) =>
+    ctx.db.query.groupsTable.findMany({ orderBy: { name: "asc" } }),
+  );
+
+const getGroup = protectedProcedure
+  .input(GroupIdentity)
+  .output(GroupDetails)
+  .query(async ({ ctx, input }) => {
+    const group = await ctx.db.query.groupsTable.findFirst({
+      where: { id: input.groupId },
+      with: { members: { columns: profileColumns } },
+    });
+    if (!group) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Group not found" });
+    }
+    return group;
+  });
+
+/** Creates a group with the user as its first member. Returns its id. */
+const createGroup = protectedProcedure
+  .input(DraftGroup)
+  .output(z.string())
+  .mutation(async ({ ctx, input }) => {
+    const [row] = await ctx.db.execute<{ id: string }>(
+      sql`select id from create_group(${input.name}, ${input.timezone})`,
+    );
+    return row.id;
+  });
+
+/** Joins by code and returns the group's id. Joining twice is harmless. */
+const joinGroup = protectedProcedure
+  .input(JoinCode)
+  .output(z.string())
+  .mutation(async ({ ctx, input }) => {
+    const [row] = await ctx.db.execute<{ id: string }>(
+      sql`select id from join_group(${input.code})`,
+    );
+    return row.id;
+  });
+
+const leaveGroup = protectedProcedure
+  .input(GroupIdentity)
+  .mutation(async ({ ctx, input }) => {
+    await ctx.db
+      .delete(groupMembersTable)
+      .where(
+        and(
+          eq(groupMembersTable.groupId, input.groupId),
+          eq(groupMembersTable.userId, ctx.subject.id),
+        ),
+      );
+  });
+
+/**
+ * Current members ranked by points over revealed rounds. Daily is the latest
+ * revealed round and weekly is the last 7 days. Streaks always use all rounds.
+ */
+const getLeaderboard = protectedProcedure
+  .input(GroupIdentity.extend({ period: LeaderboardPeriod }))
+  .output(LeaderboardRow.array())
+  .query(async ({ ctx, input }) => {
+    const group = await ctx.db.query.groupsTable.findFirst({
+      where: { id: input.groupId },
+      with: { members: { columns: profileColumns } },
+    });
+    if (!group) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Group not found" });
+    }
+    const rounds = await ctx.db.query.roundsTable.findMany({
+      where: { groupId: group.id, votingDeadline: { lte: new Date() } },
+      orderBy: { date: "desc" },
+      with: { roundPrompts: { with: { answers: { with: { votes: true } } } } },
+    });
+
+    const today = todayIn(group.timezone);
+    const weekStart = addDays(today, -7);
+    const counted =
+      input.period === "daily"
+        ? rounds.slice(0, 1)
+        : input.period === "weekly"
+          ? rounds.filter((round) => round.date >= weekStart)
+          : rounds;
+    const scored = counted.map((round) => scoreRound(round.roundPrompts));
+    const countedAnswers = counted.flatMap((round) =>
+      round.roundPrompts.flatMap((rp) => rp.answers),
+    );
+
+    return group.members
+      .map((profile) => {
+        const datesPlayed = rounds
+          .filter((round) =>
+            round.roundPrompts.some((rp) =>
+              rp.answers.some((a) => a.userId === profile.id),
+            ),
+          )
+          .map((round) => round.date);
+        const fanId = biggestFanId(
+          countedAnswers
+            .filter((a) => a.userId === profile.id)
+            .flatMap((a) => a.votes.map((v) => v.voterId)),
+        );
+        let points = 0;
+        let promptWins = 0;
+        let mvpDays = 0;
+        for (const { scores, mvpIds } of scored) {
+          points += scores.get(profile.id)?.points ?? 0;
+          promptWins += scores.get(profile.id)?.promptWins ?? 0;
+          if (mvpIds.has(profile.id)) mvpDays += 1;
+        }
+        return {
+          profile,
+          points,
+          promptWins,
+          mvpDays,
+          streak: currentStreak(datesPlayed, today),
+          biggestFan: group.members.find((m) => m.id === fanId) ?? null,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.points - a.points ||
+          a.profile.username.localeCompare(b.profile.username),
+      );
+  });
+
+export const groupsApiRouter = createTRPCRouter({
+  getGroups,
+  getGroup,
+  createGroup,
+  joinGroup,
+  leaveGroup,
+  getLeaderboard,
+});
