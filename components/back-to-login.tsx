@@ -1,16 +1,16 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ErrorText from "@/components/error-text";
 import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
-import { api } from "@/utils/trpc/api";
 
 /** Signs out on this device and returns to the login page. */
 export default function BackToLogin() {
   const supabase = createSupabaseComponentClient();
   const router = useRouter();
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +23,7 @@ export default function BackToLogin() {
       setPending(false);
       return;
     }
-    await apiUtils.invalidate(undefined, { refetchType: "none" });
+    queryClient.clear(); // so the next person never sees this one's data
     router.replace("/login");
   }
 

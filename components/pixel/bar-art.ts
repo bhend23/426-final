@@ -97,6 +97,7 @@ export const brickDataUri = () =>
 
 export const BAY_WIDTH = 64;
 export const BAY_HEIGHT = 58;
+export const SIGN_HEIGHT = 24; // how far down the wall signs reach
 const COUNTER_Y = 27;
 
 const MUG = [".www...", "owwwoo.", "oaawo.o", "oaAaoo.", "oaAao..", ".ooo..."];
@@ -217,6 +218,13 @@ function frame(grid: Grid, x: number, y: number, w: number, h: number, key: stri
   fill(grid, x + 1, y + h - 1, w - 2, 1, key);
   fill(grid, x, y + 1, 1, h - 2, key);
   fill(grid, x + w - 1, y + 1, 1, h - 2, key);
+}
+
+/** A sign of one drawing, with room around it for the halo. */
+export function neonGrid(width: number, height: number, x: number, y: number, rows: string[]): Grid {
+  const grid = blank(width, height);
+  stamp(grid, x, y, rows);
+  return withHalo(grid);
 }
 
 function drawNeon(kind: "beer" | "open" | "pool" | "cocktail"): Grid {

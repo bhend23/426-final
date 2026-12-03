@@ -23,14 +23,29 @@ insert into s select 'code', join_code from groups;
 select throws_ok($$ insert into group_members values ((select v::uuid from s where k='gid'), auth.uid()) $$,
   '42501', null, 'cannot insert membership directly');
 
+insert into s select 'open', id from create_group('Pub', true);
 select pg_temp.as_user(2);
 select is((select count(*) from groups), 0::bigint, 'non-member cannot see group');
+select is((select count(*) from search_groups(' tES ') where id = (select v::uuid from s where k='gid') and not is_public and not is_member and member_count = 1), 1::bigint, 'search finds private groups by name');
+select is((select count(*) from search_groups('%')), 0::bigint, 'search treats wildcards as text');
+select throws_ok($$ select join_posse((select v::uuid from s where k='gid')) $$, 'That code doesn''t match this posse');
+select throws_ok($$ select join_posse((select v::uuid from s where k='gid'), 'WRONG1') $$, 'That code doesn''t match this posse');
+select throws_ok($$ select join_posse(gen_random_uuid()) $$, 'That posse no longer exists');
+select is((select count(*) from group_members), 0::bigint, 'failed joins add nothing');
+select lives_ok($$ select join_posse((select v::uuid from s where k='open')) $$, 'public groups need no code');
+select lives_ok($$ select join_posse((select v::uuid from s where k='open')) $$, 'joining twice is harmless');
+select is((select count(*) from groups), 1::bigint, 'joined group is visible');
+delete from group_members where user_id = auth.uid();
 select throws_ok($$ select get_or_create_round((select v::uuid from s where k='gid')) $$,
   'Not a member of this group');
 select throws_ok($$ select join_group('NOPE') $$, 'Invalid join code');
 select lives_ok($$ select join_group(lower((select v from s where k='code'))) $$, 'join by code');
 select pg_temp.as_user(3);
-select lives_ok($$ select join_group((select v from s where k='code')) $$);
+select lives_ok($$ select join_posse((select v::uuid from s where k='gid'), lower((select v from s where k='code'))) $$, 'private group with its code');
+select is((select count(*) from groups), 1::bigint);
+select lives_ok($$ select join_posse((select v::uuid from s where k='open')) $$, 'one person, many groups');
+select is((select count(*) from groups), 2::bigint, 'in both groups');
+delete from group_members where group_id = (select v::uuid from s where k='open') and user_id = auth.uid();
 
 -- now() is the real clock, so a zone where it is morning keeps this deterministic (rolled back below)
 reset role;
@@ -73,6 +88,9 @@ select throws_ok($$ insert into answers (round_prompt_id, user_id, text) values 
 insert into s select answer_text, answer_id from get_ballot((select v::uuid from s where k='rid'));
 select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='one')) $$, 'You cannot vote for your own answer');
 select lives_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p2'), (select v::uuid from s where k='lonely')) $$, 'a lone answer can be voted on');
+select ok((select join_code is null and is_public and neon_color = 'green' from create_group('Open', true, 'green')), 'public groups have no code');
+select throws_ok($$ select create_group('Odd', true, 'beige') $$, '23514', null, 'unknown neon color');
+select throws_ok($$ select join_group('') $$, 'Invalid join code');
 select matches((select v from s where k='code'), '^[A-Z2-9]{6}$', 'join codes have 6 characters');
 select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='lonely')) $$, '23503', null, 'answer must match prompt');
 select lives_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='two')) $$, 'valid vote');
@@ -91,6 +109,7 @@ select is((select count(*) from answers), 0::bigint, 'non-member sees nothing af
 set local role anon;
 select throws_ok('select * from answers', '42501', null, 'signed-out users have no access');
 select throws_ok($$ select join_group('x') $$, '42501', null, 'signed-out users cannot call RPCs');
+select throws_ok($$ select * from search_groups('') $$, '42501', null, 'signed-out users cannot search');
 reset role;
 select * from finish();
 rollback;

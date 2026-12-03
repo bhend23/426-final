@@ -1,5 +1,6 @@
 /** Zod models for tRPC outputs. Fields not listed here are stripped. */
 import { z } from "zod";
+import { NeonColor } from "./inputs";
 
 export const Profile = z.object({
   id: z.string(),
@@ -10,7 +11,19 @@ export const Profile = z.object({
 export const Group = z.object({
   id: z.string(),
   name: z.string(),
-  joinCode: z.string(),
+  joinCode: z.string().nullable(), // null when public
+  isPublic: z.boolean(),
+  neonColor: NeonColor,
+});
+
+/** A search result, safe to show people outside the group. */
+export const FoundGroup = z.object({
+  id: z.string(),
+  name: z.string(),
+  isPublic: z.boolean(),
+  neonColor: NeonColor,
+  memberCount: z.number(),
+  isMember: z.boolean(),
 });
 
 export const GroupDetails = Group.extend({ members: Profile.array() });

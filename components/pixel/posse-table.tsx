@@ -2,13 +2,15 @@
  * The home page scene: your seat at the table the login screen zooms in on.
  * Same friends and a few more, drawn close up, with the bar out of focus.
  */
-import { BAY_HEIGHT, BAY_WIDTH, brickDataUri, type ArtName } from "./bar-art";
+import { BAY_WIDTH, brickDataUri, SIGN_HEIGHT, type ArtName } from "./bar-art";
 import { POSSES } from "./people";
 import { gridToPaths } from "./pixel-art";
 import { Art, Scene, SpriteSheet, type Who } from "./sprites";
 import {
   BEER_HEIGHT,
   BEER_WIDTH,
+  BOTTLES_HEIGHT,
+  BOTTLES_WIDTH,
   BUBBLE_HEIGHT,
   BUBBLE_WIDTH,
   CARDS_HEIGHT,
@@ -49,7 +51,9 @@ const FRIENDS: (Spot & { who: Who })[] = [
 const TURNS = [0, 3, 5, 1, 2, 4, 6];
 
 // On the wall behind them
-const SIGNS: (Spot & { name: ArtName; flicker?: boolean })[] = [
+type Sign = Spot & { name: ArtName; flicker?: boolean };
+// Leaving home zooms in on one of these (see zoom.ts)
+const SIGNS: Sign[] = [
   { name: "open", x: -32, y: -77, flicker: true },
   { name: "beer", x: -112, y: -76 },
   { name: "cocktail", x: 72, y: -76 },
@@ -63,6 +67,16 @@ function Drawing({ name, width, height }: { name: keyof typeof TABLE_ART; width:
         <path key={key} d={d} fill={TABLE_COLORS[key]} />
       ))}
     </Scene>
+  );
+}
+
+function WallSign({ name, flicker, ...spot }: Sign) {
+  return (
+    <div className="prop sign" data-sign={name} style={at(spot)}>
+      <Scene width={BAY_WIDTH} height={SIGN_HEIGHT}>
+        <Art name={name} className={flicker ? "neon-flicker" : undefined} />
+      </Scene>
+    </div>
   );
 }
 
@@ -87,6 +101,10 @@ export function Beer() {
   return <Drawing name="beer" width={BEER_WIDTH} height={BEER_HEIGHT} />;
 }
 
+export function Bottles() {
+  return <Drawing name="bottles" width={BOTTLES_WIDTH} height={BOTTLES_HEIGHT} />;
+}
+
 export function Cards() {
   return <Drawing name="cards" width={CARDS_WIDTH} height={CARDS_HEIGHT} />;
 }
@@ -97,14 +115,10 @@ export default function PosseTable() {
       <SpriteSheet people={false} />
       <div className="backdrop">
         <div className="brick" style={{ backgroundImage: BRICK }} />
-        {SIGNS.map(({ name, flicker, ...spot }) => (
-          <div key={name} className="prop sign" style={at(spot)}>
-            <Scene width={BAY_WIDTH} height={BAY_HEIGHT}>
-              <Art name={name} className={flicker ? "neon-flicker" : undefined} />
-            </Scene>
-          </div>
-        ))}
       </div>
+      {SIGNS.map((sign) => (
+        <WallSign key={sign.name} {...sign} />
+      ))}
       {FRIENDS.map(({ who, x, y }, i) => (
         <div
           key={x}
@@ -123,6 +137,7 @@ export default function PosseTable() {
       <div className="prop bubble bubble-late" style={at({ x: 42, y: -62 })}>
         <Drawing name="laugh" width={BUBBLE_WIDTH} height={BUBBLE_HEIGHT} />
       </div>
+      <div className="cover" />
     </div>
   );
 }

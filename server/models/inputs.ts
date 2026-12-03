@@ -34,12 +34,25 @@ export const SignupForm = z.object({
 
 export const DraftAvatar = z.object({ avatarPath: z.string().max(200).nullable() });
 
+/** Must match the check constraint on groups.neon_color. */
+export const NEON_COLORS = ["pink", "blue", "yellow", "green", "red"] as const;
+export const NeonColor = z.enum(NEON_COLORS);
+export type NeonColor = z.infer<typeof NeonColor>;
+
 export const DraftGroup = z.object({
-  name: z.string().trim().min(1, "Enter a group name").max(50),
+  name: z.string().trim().min(1, "Give your posse a name").max(50, "Keep the name to 50 characters"),
+  isPublic: z.boolean(),
+  neonColor: NeonColor,
 });
 
 export const JoinCode = z.object({
   code: z.string().trim().min(1, "Enter a join code").max(20),
+});
+
+export const GroupSearch = z.object({ query: z.string().trim().max(50) });
+
+export const JoinPosse = GroupIdentity.extend({
+  code: z.string().trim().max(20).optional(), // only private groups need it
 });
 
 export const DraftAnswer = z.object({

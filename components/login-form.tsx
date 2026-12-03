@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import ErrorText from "@/components/error-text";
-import { zoomToTable } from "@/components/pixel/zoom-to-table";
+import { zoomToTable } from "@/components/pixel/zoom";
 import { LoginForm as LoginModel, SignupForm } from "@/server/models/inputs";
 import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
 import { api } from "@/utils/trpc/api";

@@ -11,7 +11,7 @@ All IDs are UUIDs. `PK` means primary key, `FK` means foreign key, and `UQ` mean
 | Table | Columns and types | Constraints |
 | --- | --- | --- |
 | `profiles` | `id UUID`, `username TEXT`, `avatar_url TEXT` (nullable), `created_at TIMESTAMPTZ` | PK: `id`; FK: `id → auth.users.id`; UQ: `username` |
-| `groups` | `id UUID`, `name TEXT`, `join_code TEXT`, `created_by UUID`, `created_at TIMESTAMPTZ` | PK: `id`; FK: `created_by → profiles.id`; UQ: `join_code` |
+| `groups` | `id UUID`, `name TEXT`, `join_code TEXT` (nullable), `is_public BOOLEAN`, `neon_color TEXT`, `created_by UUID`, `created_at TIMESTAMPTZ` | PK: `id`; FK: `created_by → profiles.id`; UQ: `join_code`; `join_code` is null exactly when `is_public`; `neon_color` is `pink`, `blue`, `yellow`, `green`, or `red` |
 | `group_members` | `group_id UUID`, `user_id UUID`, `joined_at TIMESTAMPTZ` | Composite PK: `(group_id, user_id)`; FKs: `group_id → groups.id`, `user_id → profiles.id` |
 | `prompts` | `id UUID`, `text TEXT`, `created_at TIMESTAMPTZ` | PK: `id` |
 | `rounds` | `id UUID`, `group_id UUID`, `round_date DATE`, `answer_deadline TIMESTAMPTZ`, `voting_deadline TIMESTAMPTZ` | PK: `id`; FK: `group_id → groups.id`; UQ: `(group_id, round_date)` |
@@ -50,7 +50,9 @@ We decided that points, prompt wins, MVP days, streaks, and biggest fans are cal
 | Method and endpoint | JSON input / parameters | JSON output |
 | --- | --- | --- |
 | `GET /api/groups` | None | `{"groups":[{"id":"g1","name":"Roommates","member_count":5}]}` |
-| `POST /api/groups` | `{"name":"Roommates"}` | `{"id":"g1","name":"Roommates","join_code":"ABC123"}` |
+| `POST /api/groups` | `{"name":"Roommates","is_public":false,"neon_color":"pink"}` | `{"id":"g1","name":"Roommates","is_public":false,"neon_color":"pink","join_code":"ABC123"}` (`join_code` is null for public groups) |
+| `GET /api/groups/search` | Query `query=room` | `{"groups":[{"id":"g1","name":"Roommates","is_public":false,"neon_color":"pink","member_count":5,"is_member":false}]}` |
+| `POST /api/groups/:id/join` | Group ID; `{"join_code":"ABC123"}` (private groups only) | `{"success":true}` |
 | `POST /api/groups/join` | `{"join_code":"ABC123"}` | `{"group_id":"g1","name":"Roommates","success":true}` |
 | `GET /api/groups/:id/today` | Group ID | `{"round_id":"r1","round_date":"2026-11-25","phase":"answering","answer_deadline":"2026-11-25T18:00:00-05:00","voting_deadline":"2026-11-26T00:00:00-05:00","prompts":[{"round_prompt_id":"rp1","text":"Worst first date comment?","submitted":false}]}` |
 | `POST /api/answers` | `{"round_prompt_id":"rp1","text":"You look like my ex."}` | `{"answer_id":"a1","success":true}` |
@@ -78,7 +80,7 @@ Each received vote earns 1 point. The highest-voted answer per prompt earns 2 bo
 
 Supabase Auth supports email/password and optional Google sign-in. Row Level Security (RLS) and backend authorization enforce group membership, submission deadlines, one answer and one vote per prompt, and the prohibition on self-voting. The backend verifies that voted answers belong to the correct prompt.
 
-Other players' answers cannot be read directly before results are revealed. During voting, a protected backend endpoint returns only anonymous answer IDs and text. Users can update only their own profiles and view profiles of players in shared groups. Voter identities and unrevealed scores are not exposed during voting.
+Other players' answers cannot be read directly before results are revealed. During voting, a protected backend endpoint returns only anonymous answer IDs and text. Anyone signed in can search groups by name and see whether they are public and how many members they have; join codes and member lists stay hidden from non-members. Public groups can be joined freely, and private groups need their code. Users can update only their own profiles and view profiles of players in shared groups. Voter identities and unrevealed scores are not exposed during voting.
 
 ## 5. Design Assumptions
 

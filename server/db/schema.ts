@@ -3,6 +3,7 @@
  * `supabase/migrations` is the source of truth; keep the two in sync.
  */
 import {
+  boolean,
   date,
   integer,
   pgTable,
@@ -11,6 +12,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { NEON_COLORS } from "@/server/models/inputs";
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -24,7 +26,9 @@ export const profilesTable = pgTable("profiles", {
 export const groupsTable = pgTable("groups", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
-  joinCode: text("join_code").notNull().unique(),
+  joinCode: text("join_code").unique(), // null when public
+  isPublic: boolean("is_public").notNull().default(false),
+  neonColor: text("neon_color", { enum: NEON_COLORS }).notNull().default("pink"),
   createdBy: uuid("created_by").references(() => profilesTable.id),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });

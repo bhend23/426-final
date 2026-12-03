@@ -237,6 +237,40 @@ function drawBeer(): Grid {
   return outline(grid);
 }
 
+/** The Create a posse button: bottles huddled together like a group. */
+export const BOTTLES_WIDTH = 44;
+export const BOTTLES_HEIGHT = 44;
+type Glass = { body: string; shade: string; label: string; stripe: string; cap: string };
+const BROWN: Glass = { body: "A", shade: "4", label: "w", stripe: "r", cap: "y" };
+const GREEN: Glass = { body: "e", shade: "G", label: "y", stripe: "o", cap: "r" };
+const BLUE: Glass = { body: "b", shade: "C", label: "w", stripe: "p", cap: "s" };
+function drawBottles(): Grid {
+  const grid = blank(BOTTLES_WIDTH, BOTTLES_HEIGHT);
+  const bottle = (x: number, y: number, { body, shade, label, stripe, cap }: Glass) => {
+    const one = blank(13, 34);
+    fill(one, 4, 1, 5, 2, cap);
+    fill(one, 5, 3, 3, 8, body);
+    fill(one, 4, 11, 5, 1, body);
+    fill(one, 3, 12, 7, 1, body);
+    fill(one, 2, 13, 9, 19, body);
+    fill(one, 3, 32, 7, 1, shade);
+    fill(one, 9, 13, 2, 19, shade);
+    fill(one, 7, 3, 1, 9, shade);
+    fill(one, 2, 18, 9, 8, label);
+    fill(one, 3, 21, 7, 2, stripe);
+    fill(one, 3, 14, 1, 3, "w");
+    fill(one, 5, 5, 1, 4, "w");
+    stamp(grid, x, y, outline(one).map((row) => row.join("")));
+  };
+  // Back to front
+  bottle(9, 0, GREEN);
+  bottle(22, 2, BROWN);
+  bottle(1, 6, BLUE);
+  bottle(30, 7, GREEN);
+  bottle(15, 10, BROWN);
+  return grid;
+}
+
 /** The Your posses button. */
 export const CARDS_WIDTH = 48;
 export const CARDS_HEIGHT = 44;
@@ -290,6 +324,7 @@ export const TABLE_COLORS: Record<string, string> = { ...BAR_COLORS, q: "#ded8e6
 export const TABLE_ART = {
   table: gridToPaths(drawTable()),
   beer: gridToPaths(drawBeer()),
+  bottles: gridToPaths(drawBottles()),
   cards: gridToPaths(drawCards()),
   dots: gridToPaths(drawBubble("dots")),
   laugh: gridToPaths(drawBubble("laugh")),

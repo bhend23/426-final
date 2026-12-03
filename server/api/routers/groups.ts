@@ -6,10 +6,17 @@ import { groupMembersTable } from "@/server/db/schema";
 import {
   DraftGroup,
   GroupIdentity,
+  GroupSearch,
   JoinCode,
+  JoinPosse,
   LeaderboardPeriod,
 } from "@/server/models/inputs";
-import { Group, GroupDetails, LeaderboardRow } from "@/server/models/responses";
+import {
+  FoundGroup,
+  Group,
+  GroupDetails,
+  LeaderboardRow,
+} from "@/server/models/responses";
 import {
   biggestFanId,
   currentStreak,
@@ -44,15 +51,19 @@ const getGroup = protectedProcedure
     return group;
   });
 
-/** Creates a group with the user as its first member. Returns its id. */
+/** Creates a group with the user as its first member. */
 const createGroup = protectedProcedure
   .input(DraftGroup)
-  .output(z.string())
+  .output(Group)
   .mutation(async ({ ctx, input }) => {
     const [row] = await ctx.db.execute<{ id: string }>(
-      sql`select id from create_group(${input.name})`,
+      sql`select id from create_group(${input.name}, ${input.isPublic}, ${input.neonColor})`,
     );
-    return row.id;
+    const group = await ctx.db.query.groupsTable.findFirst({
+      where: { id: row.id },
+    });
+    if (!group) throw new TRPCError({ code: "NOT_FOUND" });
+    return group;
   });
 
 /** Joins by code and returns the group's id. Joining twice is harmless. */
@@ -64,6 +75,38 @@ const joinGroup = protectedProcedure
       sql`select id from join_group(${input.code})`,
     );
     return row.id;
+  });
+
+/** Every group whose name contains the query, up to 30. */
+const searchGroups = protectedProcedure
+  .input(GroupSearch)
+  .output(FoundGroup.array())
+  .query(async ({ ctx, input }) => {
+    const rows = await ctx.db.execute<{
+      id: string;
+      name: string;
+      is_public: boolean;
+      neon_color: z.infer<typeof FoundGroup>["neonColor"];
+      member_count: number;
+      is_member: boolean;
+    }>(sql`select * from search_groups(${input.query})`);
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      isPublic: row.is_public,
+      neonColor: row.neon_color,
+      memberCount: row.member_count,
+      isMember: row.is_member,
+    }));
+  });
+
+/** Joins a group found by searching. */
+const joinPosse = protectedProcedure
+  .input(JoinPosse)
+  .mutation(async ({ ctx, input }) => {
+    await ctx.db.execute(
+      sql`select id from join_posse(${input.groupId}, ${input.code ?? null})`,
+    );
   });
 
 const leaveGroup = protectedProcedure
@@ -159,7 +202,9 @@ export const groupsApiRouter = createTRPCRouter({
   getGroups,
   getGroup,
   createGroup,
+  searchGroups,
   joinGroup,
+  joinPosse,
   leaveGroup,
   getLeaderboard,
 });

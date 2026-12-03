@@ -327,7 +327,7 @@ function Room({ size, layout }: { size: string; layout: Layout }) {
         <div
           key={i}
           className="group"
-          // Logging in zooms in on this table (see zoom-to-table.ts)
+          // Logging in zooms in on this table (see zoom.ts)
           data-posse-table={group === "pitcher" || undefined}
           style={{ "--x": x, "--y": y } as React.CSSProperties}
         >
@@ -360,7 +360,7 @@ export default function DiveBar() {
           <BarBay key={i} {...BAYS[i % BAYS.length]} />
         ))}
       </div>
-      <div className="bar-fade" />
+      <div className="cover" />
     </div>
   );
 }
