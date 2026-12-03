@@ -21,16 +21,16 @@ export const BAR_COLORS: Record<string, string> = {
 
 export type Paths = ReturnType<typeof gridToPaths>;
 
-function blank(width: number, height: number, key = "."): Grid {
+export function blank(width: number, height: number, key = "."): Grid {
   return Array.from({ length: height }, () => Array<string>(width).fill(key));
 }
 
-function fill(grid: Grid, x: number, y: number, w: number, h: number, key: string) {
+export function fill(grid: Grid, x: number, y: number, w: number, h: number, key: string) {
   for (let j = y; j < y + h; j += 1)
     for (let i = x; i < x + w; i += 1) if (grid[j]?.[i]) grid[j][i] = key;
 }
 
-function stamp(grid: Grid, x: number, y: number, rows: string[]) {
+export function stamp(grid: Grid, x: number, y: number, rows: string[]) {
   rows.forEach((row, j) =>
     [...row].forEach((key, i) => {
       if (key !== "." && grid[y + j]?.[x + i]) grid[y + j][x + i] = key;
@@ -39,7 +39,7 @@ function stamp(grid: Grid, x: number, y: number, rows: string[]) {
 }
 
 /** A filled ellipse with an outline. */
-function disc(grid: Grid, cx: number, cy: number, rx: number, ry: number, key: string) {
+export function disc(grid: Grid, cx: number, cy: number, rx: number, ry: number, key: string) {
   for (let y = 0; y < grid.length; y += 1)
     for (let x = 0; x < grid[y].length; x += 1)
       if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) grid[y][x] = key;
@@ -75,13 +75,23 @@ function drawFloor(): Grid {
   return grid;
 }
 
-export function floorDataUri() {
-  const paths = gridToPaths(drawFloor())
+/** A drawing as a repeating CSS background. */
+function tile(grid: Grid) {
+  const paths = gridToPaths(grid)
     .map(({ key, d }) => `<path fill="${BAR_COLORS[key]}" d="${d}"/>`)
     .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FLOOR_SIZE}" height="${FLOOR_SIZE}" shape-rendering="crispEdges">${paths}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${grid[0].length}" height="${grid.length}" shape-rendering="crispEdges">${paths}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+
+export const floorDataUri = () => tile(drawFloor());
+
+/** Brick that repeats every 8x8. */
+export const brickDataUri = () =>
+  tile([
+    "99998999", "99998999", "99998999", "88888888",
+    "89999999", "89999999", "89999999", "88888888",
+  ].map((row) => [...row]));
 
 // The bar along the top ------------------------------------------------------
 

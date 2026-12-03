@@ -4,8 +4,6 @@
  * it. Whatever lands past the edge of the screen is cropped.
  */
 import {
-  ART,
-  BAR_COLORS,
   BAY_HEIGHT,
   BAY_WIDTH,
   floorDataUri,
@@ -14,98 +12,11 @@ import {
   GROUP_WIDTH,
   ROW_HEIGHT,
   type ArtName,
-  type Paths,
 } from "./bar-art";
-import {
-  drawPerson,
-  PERSON_HEIGHT,
-  PERSON_WIDTH,
-  personColors,
-  POSSES,
-  spriteId,
-  type Facing,
-} from "./people";
-import { gridToPaths } from "./pixel-art";
+import { Art, Guest, Scene, Seated, SpriteSheet, type Who } from "./sprites";
 
 const BARTENDERS = 5; // index in POSSES
-const FACINGS: Facing[] = ["front", "back"];
 const FLOOR = floorDataUri();
-
-const SPRITES = POSSES.flatMap((posse, p) =>
-  posse.flatMap((person, m) =>
-    FACINGS.map((facing) => ({
-      id: spriteId(p, m, facing),
-      colors: personColors(person),
-      paths: gridToPaths(drawPerson(person, facing)),
-    })),
-  ),
-);
-
-/** Defines every drawing once, so scenes can reuse them with <use>. */
-function SpriteSheet() {
-  const paths = (list: Paths, colors: Record<string, string>) =>
-    list.map(({ key, d }) => <path key={key} d={d} fill={colors[key]} />);
-  return (
-    <svg width="0" height="0" className="absolute">
-      {SPRITES.map(({ id, colors, paths: list }) => (
-        <symbol key={id} id={id} viewBox={`0 0 ${PERSON_WIDTH} ${PERSON_HEIGHT}`}>
-          {paths(list, colors)}
-        </symbol>
-      ))}
-      <defs>
-        {Object.entries(ART).map(([name, list]) => (
-          <g key={name} id={`art-${name}`}>
-            {paths(list, BAR_COLORS)}
-          </g>
-        ))}
-      </defs>
-    </svg>
-  );
-}
-
-type At = { x?: number; y?: number; className?: string };
-
-function Art({ name, ...at }: { name: ArtName } & At) {
-  return <use href={`#art-${name}`} {...at} />;
-}
-
-type Who = [posse: number, member: number];
-
-function Guest({ who: [p, m], facing = "front", x, y }: { who: Who; facing?: Facing; x: number; y: number }) {
-  return (
-    <use
-      className="person"
-      href={`#${spriteId(p, m, facing)}`}
-      x={x}
-      y={y}
-      width={PERSON_WIDTH}
-      height={PERSON_HEIGHT}
-    />
-  );
-}
-
-/** Someone on a stool, seen from behind. */
-function Seated({ who, x, y }: { who: Who; x: number; y: number }) {
-  return (
-    <>
-      <Guest who={who} facing="back" x={x} y={y} />
-      <Art name="stool" x={x} y={y + 18} />
-    </>
-  );
-}
-
-function Scene({ width, height, children }: { width: number; height: number; children: React.ReactNode }) {
-  return (
-    <svg
-      className="scene"
-      viewBox={`0 0 ${width} ${height}`}
-      style={{ "--w": width, "--h": height } as React.CSSProperties}
-      shapeRendering="crispEdges"
-    >
-      {children}
-    </svg>
-  );
-}
 
 // The bar -------------------------------------------------------------------
 
@@ -416,6 +327,8 @@ function Room({ size, layout }: { size: string; layout: Layout }) {
         <div
           key={i}
           className="group"
+          // Logging in zooms in on this table (see zoom-to-table.ts)
+          data-posse-table={group === "pitcher" || undefined}
           style={{ "--x": x, "--y": y } as React.CSSProperties}
         >
           {GROUPS[group]}
@@ -427,7 +340,7 @@ function Room({ size, layout }: { size: string; layout: Layout }) {
 
 export default function DiveBar() {
   return (
-    <div aria-hidden="true">
+    <div className="dive-bar" aria-hidden="true">
       <SpriteSheet />
       <div
         className="floor"
@@ -447,6 +360,7 @@ export default function DiveBar() {
           <BarBay key={i} {...BAYS[i % BAYS.length]} />
         ))}
       </div>
+      <div className="bar-fade" />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import ErrorText from "@/components/error-text";
+import { zoomToTable } from "@/components/pixel/zoom-to-table";
 import { LoginForm as LoginModel, SignupForm } from "@/server/models/inputs";
 import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
 import { api } from "@/utils/trpc/api";
@@ -10,6 +12,7 @@ type Result = { error: string } | "signed-in" | "confirm-email";
 
 export default function LoginForm() {
   const supabase = createSupabaseComponentClient();
+  const router = useRouter();
   const apiUtils = api.useUtils();
   const [isSignup, setIsSignup] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,66 +52,70 @@ export default function LoginForm() {
     setPending(true);
     try {
       const result = await (isSignup ? signUp(form) : logIn(form));
-      if (typeof result === "string") setDone(result); // TODO: go to the home page once it exists
-      else setError(result.error);
+      if (typeof result === "string") {
+        setDone(result);
+        if (result === "signed-in") {
+          await zoomToTable();
+          router.push("/");
+        }
+      } else setError(result.error);
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
     }
     setPending(false);
   }
 
-  if (done) {
+  if (done === "confirm-email") {
     return (
-      // data-signed-in makes the crowd jump (see globals.css)
-      <p
-        role="status"
-        data-signed-in={done === "signed-in" || undefined}
-        className="on-scene text-center text-2xl"
-      >
-        {done === "signed-in"
-          ? "You're logged in."
-          : "Check your email to confirm your account."}
+      <p role="status" className="on-scene text-center text-2xl">
+        Check your email to confirm your account.
       </p>
     );
   }
 
   return (
-    // method="post" keeps passwords out of the URL if submitted before hydration
-    <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
-      {isSignup && (
-        <Field label="Username" name="username" autoComplete="username" />
-      )}
-      <Field label="Email" name="email" type="email" autoComplete="email" />
-      <Field
-        // Remount so a password typed for one mode isn't reused in the other
-        key={isSignup ? "new" : "current"}
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete={isSignup ? "new-password" : "current-password"}
-      />
-      <ErrorText message={error} />
-      <div className="space-y-4 pt-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="pixel-button pixel-button-primary"
-        >
-          {isSignup ? "Create account" : "Log in"}
-        </button>
-        <button
-          type="button"
-          disabled={pending}
-          className="pixel-button pixel-button-secondary"
-          onClick={() => {
-            setIsSignup(!isSignup);
-            setError(null);
-          }}
-        >
-          {isSignup ? "Back to log in" : "Sign up"}
-        </button>
-      </div>
-    </form>
+    <>
+      {/* data-signed-in hides the title and form and makes the crowd jump */}
+      <p role="status" className="sr-only" data-signed-in={done ?? undefined}>
+        {done && "You're logged in."}
+      </p>
+      {/* method="post" keeps passwords out of the URL if submitted before hydration */}
+      <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
+        {isSignup && (
+          <Field label="Username" name="username" autoComplete="username" />
+        )}
+        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <Field
+          // Remount so a password typed for one mode isn't reused in the other
+          key={isSignup ? "new" : "current"}
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete={isSignup ? "new-password" : "current-password"}
+        />
+        <ErrorText message={error} />
+        <div className="space-y-4 pt-2">
+          <button
+            type="submit"
+            disabled={pending}
+            className="pixel-button pixel-button-primary"
+          >
+            {isSignup ? "Create account" : "Log in"}
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            className="pixel-button pixel-button-secondary"
+            onClick={() => {
+              setIsSignup(!isSignup);
+              setError(null);
+            }}
+          >
+            {isSignup ? "Back to log in" : "Sign up"}
+          </button>
+        </div>
+      </form>
+    </>
   );
 }
 
