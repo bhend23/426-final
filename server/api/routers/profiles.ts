@@ -14,7 +14,7 @@ import {
   Username,
 } from "@/server/models/inputs";
 import { HistoryRound, Profile, ProfileStats } from "@/server/models/responses";
-import { currentStreak, scoreRound, todayIn } from "../scoring";
+import { currentStreak, gameToday, scoreRound } from "../scoring";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 
 /** Number of history rounds to load per page. */
@@ -70,7 +70,6 @@ const getStats = protectedProcedure
     const rounds = await ctx.db.query.roundsTable.findMany({
       where: { roundPrompts: { answers: { userId: profileId } } },
       with: {
-        group: true,
         roundPrompts: {
           with: { prompt: true, answers: { with: { votes: true } } },
         },
@@ -84,7 +83,7 @@ const getStats = protectedProcedure
     let promptWins = 0;
     let bestAnswer: z.infer<typeof ProfileStats>["bestAnswer"] = null;
     for (const round of revealed) {
-      const score = scoreRound(round.roundPrompts).scores.get(profileId);
+      const score = scoreRound(round.roundPrompts).get(profileId);
       points += score?.points ?? 0;
       promptWins += score?.promptWins ?? 0;
       for (const rp of round.roundPrompts) {
@@ -95,15 +94,10 @@ const getStats = protectedProcedure
         }
       }
     }
-    const today = rounds
-      .map((round) => todayIn(round.group.timezone, now))
-      .reduce((a, b) => (a > b ? a : b), "");
-    const streak = today
-      ? currentStreak(
-          rounds.map((round) => round.date),
-          today,
-        )
-      : 0;
+    const streak = currentStreak(
+      rounds.map((round) => round.roundDate),
+      gameToday(),
+    );
     return { points, promptWins, streak, bestAnswer };
   });
 
@@ -118,7 +112,7 @@ const getHistory = protectedProcedure
         votingDeadline: { lte: new Date() },
         roundPrompts: { answers: { userId: profileId } },
       },
-      orderBy: { date: "desc", id: "asc" },
+      orderBy: { roundDate: "desc", id: "asc" },
       offset: cursor,
       limit: PAGE_SIZE,
       with: {
@@ -134,7 +128,7 @@ const getHistory = protectedProcedure
     });
     return rounds.map((round) => ({
       id: round.id,
-      date: round.date,
+      roundDate: round.roundDate,
       groupName: round.group.name,
       answers: round.roundPrompts.flatMap((rp) =>
         rp.answers.map((a) => ({

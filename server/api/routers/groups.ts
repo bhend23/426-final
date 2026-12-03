@@ -11,13 +11,15 @@ import {
 } from "@/server/models/inputs";
 import { Group, GroupDetails, LeaderboardRow } from "@/server/models/responses";
 import {
-  addDays,
   biggestFanId,
   currentStreak,
+  gameToday,
+  mvpId,
   scoreRound,
-  todayIn,
+  weekStart,
 } from "../scoring";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
+import { getJoinTimes } from "../members";
 
 const profileColumns = { id: true, username: true, avatarUrl: true } as const;
 
@@ -48,7 +50,7 @@ const createGroup = protectedProcedure
   .output(z.string())
   .mutation(async ({ ctx, input }) => {
     const [row] = await ctx.db.execute<{ id: string }>(
-      sql`select id from create_group(${input.name}, ${input.timezone})`,
+      sql`select id from create_group(${input.name})`,
     );
     return row.id;
   });
@@ -79,7 +81,7 @@ const leaveGroup = protectedProcedure
 
 /**
  * Current members ranked by points over revealed rounds. Daily is the latest
- * revealed round and weekly is the last 7 days. Streaks always use all rounds.
+ * revealed round and weekly starts on Monday. Streaks always use all rounds.
  */
 const getLeaderboard = protectedProcedure
   .input(GroupIdentity.extend({ period: LeaderboardPeriod }))
@@ -94,19 +96,23 @@ const getLeaderboard = protectedProcedure
     }
     const rounds = await ctx.db.query.roundsTable.findMany({
       where: { groupId: group.id, votingDeadline: { lte: new Date() } },
-      orderBy: { date: "desc" },
+      orderBy: { roundDate: "desc" },
       with: { roundPrompts: { with: { answers: { with: { votes: true } } } } },
     });
 
-    const today = todayIn(group.timezone);
-    const weekStart = addDays(today, -7);
+    const today = gameToday();
+    const monday = weekStart(today);
     const counted =
       input.period === "daily"
         ? rounds.slice(0, 1)
         : input.period === "weekly"
-          ? rounds.filter((round) => round.date >= weekStart)
+          ? rounds.filter((round) => round.roundDate >= monday)
           : rounds;
-    const scored = counted.map((round) => scoreRound(round.roundPrompts));
+    const joinedAt = await getJoinTimes(ctx.db, group.id);
+    const scored = counted.map((round) => {
+      const scores = scoreRound(round.roundPrompts);
+      return { scores, mvp: mvpId(scores, joinedAt) };
+    });
     const countedAnswers = counted.flatMap((round) =>
       round.roundPrompts.flatMap((rp) => rp.answers),
     );
@@ -119,7 +125,7 @@ const getLeaderboard = protectedProcedure
               rp.answers.some((a) => a.userId === profile.id),
             ),
           )
-          .map((round) => round.date);
+          .map((round) => round.roundDate);
         const fanId = biggestFanId(
           countedAnswers
             .filter((a) => a.userId === profile.id)
@@ -128,10 +134,10 @@ const getLeaderboard = protectedProcedure
         let points = 0;
         let promptWins = 0;
         let mvpDays = 0;
-        for (const { scores, mvpIds } of scored) {
+        for (const { scores, mvp } of scored) {
           points += scores.get(profile.id)?.points ?? 0;
           promptWins += scores.get(profile.id)?.promptWins ?? 0;
-          if (mvpIds.has(profile.id)) mvpDays += 1;
+          if (mvp === profile.id) mvpDays += 1;
         }
         return {
           profile,

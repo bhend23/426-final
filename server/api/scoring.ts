@@ -1,8 +1,9 @@
-/** Game rules as pure functions: points, winners, MVP, streaks, biggest fan. */
+/** Game rules as pure functions: points, winners, MVP, weeks, streaks, biggest fan. */
 
 type ScorableAnswer = {
   id: string;
   userId: string;
+  createdAt: Date;
   votes: { voterId: string }[];
 };
 export type ScorablePrompt = { answers: ScorableAnswer[] };
@@ -10,40 +11,65 @@ export type Score = { points: number; promptWins: number };
 
 const WIN_BONUS = 2;
 
-/** Ids of the answers with the most votes. Ties share; zero votes never wins. */
-export function winningAnswerIds(answers: ScorableAnswer[]): Set<string> {
-  const most = Math.max(0, ...answers.map((a) => a.votes.length));
-  return new Set(
-    answers.filter((a) => most > 0 && a.votes.length === most).map((a) => a.id),
-  );
+/** The answer with the most votes. Ties go to the earliest; zero never wins. */
+export function winningAnswerId(answers: ScorableAnswer[]): string | null {
+  const [best] = answers
+    .filter((a) => a.votes.length > 0)
+    .sort(
+      (a, b) =>
+        b.votes.length - a.votes.length ||
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        a.id.localeCompare(b.id),
+    );
+  return best?.id ?? null;
 }
 
-/** Scores by user id, and the MVPs (ties share; nobody with zero points). */
-export function scoreRound(prompts: ScorablePrompt[]) {
+/** Scores by user id. */
+export function scoreRound(prompts: ScorablePrompt[]): Map<string, Score> {
   const scores = new Map<string, Score>();
   for (const { answers } of prompts) {
-    const winners = winningAnswerIds(answers);
+    const winnerId = winningAnswerId(answers);
     for (const answer of answers) {
       const score = scores.get(answer.userId) ?? { points: 0, promptWins: 0 };
       score.points += answer.votes.length;
-      if (winners.has(answer.id)) {
+      if (answer.id === winnerId) {
         score.points += WIN_BONUS;
         score.promptWins += 1;
       }
       scores.set(answer.userId, score);
     }
   }
-  const most = Math.max(0, ...[...scores.values()].map((s) => s.points));
-  const mvpIds = new Set(
-    [...scores].filter(([, s]) => most > 0 && s.points === most).map(([id]) => id),
-  );
-  return { scores, mvpIds };
+  return scores;
 }
 
-/** Today's date (YYYY-MM-DD) in a timezone. */
-export function todayIn(timezone: string, now = new Date()): string {
+/**
+ * The player with the most points. Ties go to whoever joined the group first,
+ * and people who have left come last. Nobody wins with zero points.
+ */
+export function mvpId(
+  scores: Map<string, Score>,
+  joinedAt: Map<string, Date>,
+): string | null {
+  const joined = (id: string) => joinedAt.get(id)?.getTime() ?? Infinity;
+  const [best] = [...scores]
+    .filter(([, score]) => score.points > 0)
+    .sort(
+      ([idA, a], [idB, b]) =>
+        b.points - a.points ||
+        // Comparing avoids Infinity - Infinity
+        (joined(idA) < joined(idB) ? -1 : joined(idA) > joined(idB) ? 1 : 0) ||
+        idA.localeCompare(idB),
+    );
+  return best?.[0] ?? null;
+}
+
+/** Every group plays on Eastern time. Must match private.game_timezone(). */
+const GAME_TIMEZONE = "America/New_York";
+
+/** Today's date (YYYY-MM-DD) in the game. */
+export function gameToday(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
+    timeZone: GAME_TIMEZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -54,6 +80,12 @@ export function addDays(date: string, days: number): string {
   const result = new Date(`${date}T00:00:00Z`);
   result.setUTCDate(result.getUTCDate() + days);
   return result.toISOString().slice(0, 10);
+}
+
+/** The Monday on or before a date. */
+export function weekStart(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return addDays(date, -((day + 6) % 7));
 }
 
 /** Days played in a row. Not having played yet today doesn't break it. */

@@ -11,7 +11,6 @@ export const Group = z.object({
   id: z.string(),
   name: z.string(),
   joinCode: z.string(),
-  timezone: z.string(),
 });
 
 export const GroupDetails = Group.extend({ members: Profile.array() });
@@ -22,7 +21,7 @@ export const RoundPhase = z.enum(["answering", "voting", "revealed"]);
 export const Round = z.object({
   id: z.string(),
   groupId: z.string(),
-  date: z.string(),
+  roundDate: z.string(),
   phase: RoundPhase,
   answerDeadline: z.date(),
   votingDeadline: z.date(),
@@ -36,7 +35,7 @@ export const Round = z.object({
     .array(),
 });
 
-export const RoundSummary = z.object({ id: z.string(), date: z.string() });
+export const RoundSummary = z.object({ id: z.string(), roundDate: z.string() });
 
 /** Deliberately has no author. */
 export const BallotAnswer = z.object({
@@ -49,8 +48,8 @@ export const BallotAnswer = z.object({
 export const RoundResults = z.object({
   id: z.string(),
   groupId: z.string(),
-  date: z.string(),
-  mvps: Profile.array(),
+  roundDate: z.string(),
+  mvp: Profile.nullable(),
   prompts: z
     .object({
       roundPromptId: z.string(),
@@ -88,7 +87,7 @@ export const ProfileStats = z.object({
 
 export const HistoryRound = z.object({
   id: z.string(),
-  date: z.string(),
+  roundDate: z.string(),
   groupName: z.string(),
   answers: z
     .object({

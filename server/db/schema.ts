@@ -3,11 +3,10 @@
  * `supabase/migrations` is the source of truth; keep the two in sync.
  */
 import {
-  boolean,
   date,
+  integer,
   pgTable,
   primaryKey,
-  smallint,
   text,
   timestamp,
   uuid,
@@ -26,8 +25,7 @@ export const groupsTable = pgTable("groups", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   joinCode: text("join_code").notNull().unique(),
-  timezone: text("timezone").notNull(),
-  creatorId: uuid("creator_id").references(() => profilesTable.id),
+  createdBy: uuid("created_by").references(() => profilesTable.id),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 
@@ -48,7 +46,7 @@ export const groupMembersTable = pgTable(
 export const promptsTable = pgTable("prompts", {
   id: uuid("id").primaryKey().defaultRandom(),
   text: text("text").notNull().unique(),
-  active: boolean("active").notNull().default(true),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 
 export const roundsTable = pgTable("rounds", {
@@ -56,7 +54,7 @@ export const roundsTable = pgTable("rounds", {
   groupId: uuid("group_id")
     .notNull()
     .references(() => groupsTable.id),
-  date: date("date", { mode: "string" }).notNull(), // in the group's timezone
+  roundDate: date("round_date", { mode: "string" }).notNull(), // Eastern time
   answerDeadline: timestamptz("answer_deadline").notNull(),
   votingDeadline: timestamptz("voting_deadline").notNull(),
 });
@@ -69,7 +67,7 @@ export const roundPromptsTable = pgTable("round_prompts", {
   promptId: uuid("prompt_id")
     .notNull()
     .references(() => promptsTable.id),
-  position: smallint("position").notNull(),
+  position: integer("position").notNull(),
 });
 
 export const answersTable = pgTable("answers", {
@@ -89,7 +87,9 @@ export const votesTable = pgTable("votes", {
   voterId: uuid("voter_id")
     .notNull()
     .references(() => profilesTable.id),
-  roundPromptId: uuid("round_prompt_id").notNull(),
+  roundPromptId: uuid("round_prompt_id")
+    .notNull()
+    .references(() => roundPromptsTable.id),
   answerId: uuid("answer_id")
     .notNull()
     .references(() => answersTable.id),

@@ -14,7 +14,8 @@ import {
   RoundResults,
   RoundSummary,
 } from "@/server/models/responses";
-import { scoreRound, winningAnswerIds } from "../scoring";
+import { getJoinTimes } from "../members";
+import { mvpId, scoreRound, winningAnswerId } from "../scoring";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** Number of past rounds to load per page. */
@@ -131,7 +132,10 @@ const getResults = protectedProcedure
       });
     }
 
-    const { mvpIds } = scoreRound(round.roundPrompts);
+    const mvp = mvpId(
+      scoreRound(round.roundPrompts),
+      await getJoinTimes(ctx.db, round.groupId),
+    );
     const authors = new Map(
       round.roundPrompts.flatMap((rp) =>
         rp.answers.map((a) => [a.userId, a.author] as const),
@@ -139,9 +143,9 @@ const getResults = protectedProcedure
     );
     return {
       ...round,
-      mvps: [...mvpIds].flatMap((id) => authors.get(id) ?? []),
+      mvp: (mvp && authors.get(mvp)) || null,
       prompts: round.roundPrompts.map((rp) => {
-        const winners = winningAnswerIds(rp.answers);
+        const winnerId = winningAnswerId(rp.answers);
         return {
           roundPromptId: rp.id,
           text: rp.prompt.text,
@@ -151,7 +155,7 @@ const getResults = protectedProcedure
               text: a.text,
               author: a.author ?? null,
               votes: a.votes.length,
-              isWinner: winners.has(a.id),
+              isWinner: a.id === winnerId,
             }))
             .sort((a, b) => b.votes - a.votes),
         };
@@ -169,7 +173,7 @@ const getPastRounds = protectedProcedure
         groupId: input.groupId,
         votingDeadline: { lte: new Date() },
       },
-      orderBy: { date: "desc" },
+      orderBy: { roundDate: "desc" },
       offset: input.cursor,
       limit: PAGE_SIZE,
     }),

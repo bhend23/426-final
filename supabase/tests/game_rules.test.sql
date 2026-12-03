@@ -32,10 +32,13 @@ select lives_ok($$ select join_group(lower((select v from s where k='code'))) $$
 select pg_temp.as_user(3);
 select lives_ok($$ select join_group((select v from s where k='code')) $$);
 
--- now() is the real clock, so a UTC-fixed zone where it is morning keeps this deterministic
+-- now() is the real clock, so a zone where it is morning keeps this deterministic (rolled back below)
 reset role;
-update groups set timezone = (select name from pg_timezone_names
-  where (now() at time zone name)::time between '01:00' and '16:00' and name like 'Etc/GMT%' limit 1);
+create or replace function private.game_timezone() returns text
+language sql stable set search_path = '' as $$
+  select name from pg_catalog.pg_timezone_names
+  where (now() at time zone name)::time between '01:00' and '16:00' and name like 'Etc/GMT%' limit 1
+$$;
 set local role authenticated;
 insert into s select 'rid', get_or_create_round((select v::uuid from s where k='gid'));
 select is(get_or_create_round((select v::uuid from s where k='gid'))::text,
@@ -69,7 +72,8 @@ select is((select count(*) from answers), 1::bigint, 'authors still hidden while
 select throws_ok($$ insert into answers (round_prompt_id, user_id, text) values ((select v::uuid from s where k='p2'), auth.uid(), 'late') $$, '42501', null, 'no late answers');
 insert into s select answer_text, answer_id from get_ballot((select v::uuid from s where k='rid'));
 select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='one')) $$, 'You cannot vote for your own answer');
-select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p2'), (select v::uuid from s where k='lonely')) $$, 'This prompt needs at least 3 answers to be voted on');
+select lives_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p2'), (select v::uuid from s where k='lonely')) $$, 'a lone answer can be voted on');
+select matches((select v from s where k='code'), '^[A-Z2-9]{6}$', 'join codes have 6 characters');
 select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='lonely')) $$, '23503', null, 'answer must match prompt');
 select lives_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='two')) $$, 'valid vote');
 select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='three')) $$, '23505', null, 'one vote per prompt');
@@ -80,7 +84,7 @@ set local role service_role;
 select dev_set_phase((select v::uuid from s where k='gid'), 'revealed');
 set local role authenticated;
 select is((select count(*) from answers), 4::bigint, 'answers revealed');
-select is((select count(*) from votes), 1::bigint, 'votes revealed');
+select is((select count(*) from votes), 2::bigint, 'votes revealed');
 select throws_ok($$ insert into votes (voter_id, round_prompt_id, answer_id) values (auth.uid(), (select v::uuid from s where k='p1'), (select v::uuid from s where k='one')) $$, '42501', null, 'no late votes');
 select pg_temp.as_user(4);
 select is((select count(*) from answers), 0::bigint, 'non-member sees nothing after reveal');

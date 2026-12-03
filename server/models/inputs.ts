@@ -34,18 +34,8 @@ export const SignupForm = z.object({
 
 export const DraftAvatar = z.object({ avatarPath: z.string().max(200).nullable() });
 
-function isTimezone(value: string) {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export const DraftGroup = z.object({
   name: z.string().trim().min(1, "Enter a group name").max(50),
-  timezone: z.string().refine(isTimezone, "Unknown timezone"),
 });
 
 export const JoinCode = z.object({
