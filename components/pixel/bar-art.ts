@@ -76,9 +76,9 @@ function drawFloor(): Grid {
 }
 
 /** A drawing as a repeating CSS background. */
-function tile(grid: Grid) {
+export function tile(grid: Grid, colors = BAR_COLORS) {
   const paths = gridToPaths(grid)
-    .map(({ key, d }) => `<path fill="${BAR_COLORS[key]}" d="${d}"/>`)
+    .map(({ key, d }) => `<path fill="${colors[key]}" d="${d}"/>`)
     .join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${grid[0].length}" height="${grid.length}" shape-rendering="crispEdges">${paths}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

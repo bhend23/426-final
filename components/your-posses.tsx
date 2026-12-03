@@ -43,7 +43,9 @@ export default function YourPosses() {
     <ul className="posse-list">
       {posses.map((posse) => (
         <li key={posse.id} className="posse-row" data-neon={posse.neonColor}>
-          <span className="posse-name">{posse.name}</span>
+          <Link href={`/posses/${posse.id}`} className="posse-name posse-link">
+            {posse.name}
+          </Link>
         </li>
       ))}
     </ul>

@@ -58,7 +58,8 @@ set local role authenticated;
 insert into s select 'rid', get_or_create_round((select v::uuid from s where k='gid'));
 select is(get_or_create_round((select v::uuid from s where k='gid'))::text,
   (select v from s where k='rid'), 'round is created once');
-select ok((select count(*) from round_prompts) between 5 and 7, '5 to 7 prompts');
+select is((select count(*) from round_prompts), 7::bigint, '7 prompts');
+select is((select array_agg(p.spice::int order by rp.position) from round_prompts rp join prompts p on p.id = rp.prompt_id), array[1,1,2,2,2,3,3], 'mild to filthy');
 insert into s select 'p1', id from round_prompts where position = 1;
 insert into s select 'p2', id from round_prompts where position = 2;
 

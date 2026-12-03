@@ -13,7 +13,7 @@ All IDs are UUIDs. `PK` means primary key, `FK` means foreign key, and `UQ` mean
 | `profiles` | `id UUID`, `username TEXT`, `avatar_url TEXT` (nullable), `created_at TIMESTAMPTZ` | PK: `id`; FK: `id → auth.users.id`; UQ: `username` |
 | `groups` | `id UUID`, `name TEXT`, `join_code TEXT` (nullable), `is_public BOOLEAN`, `neon_color TEXT`, `created_by UUID`, `created_at TIMESTAMPTZ` | PK: `id`; FK: `created_by → profiles.id`; UQ: `join_code`; `join_code` is null exactly when `is_public`; `neon_color` is `pink`, `blue`, `yellow`, `green`, or `red` |
 | `group_members` | `group_id UUID`, `user_id UUID`, `joined_at TIMESTAMPTZ` | Composite PK: `(group_id, user_id)`; FKs: `group_id → groups.id`, `user_id → profiles.id` |
-| `prompts` | `id UUID`, `text TEXT`, `created_at TIMESTAMPTZ` | PK: `id` |
+| `prompts` | `id UUID`, `text TEXT`, `spice SMALLINT`, `created_at TIMESTAMPTZ` | PK: `id`; UQ: `text`; `spice` is 1 (mild) to 3 (filthy) |
 | `rounds` | `id UUID`, `group_id UUID`, `round_date DATE`, `answer_deadline TIMESTAMPTZ`, `voting_deadline TIMESTAMPTZ` | PK: `id`; FK: `group_id → groups.id`; UQ: `(group_id, round_date)` |
 | `round_prompts` | `id UUID`, `round_id UUID`, `prompt_id UUID`, `position INTEGER` | PK: `id`; FKs: `round_id → rounds.id`, `prompt_id → prompts.id`; UQ: `(round_id, prompt_id)` |
 | `answers` | `id UUID`, `round_prompt_id UUID`, `user_id UUID`, `text TEXT`, `created_at TIMESTAMPTZ` | PK: `id`; FKs: `round_prompt_id → round_prompts.id`, `user_id → profiles.id`; UQ: `(round_prompt_id, user_id)` |
@@ -66,7 +66,7 @@ We decided that points, prompt wins, MVP days, streaks, and biggest fans are cal
 
 ## 3. Game Logic
 
-A daily round is created with 5–7 prompts when the first group member opens it. Its phase is determined by its deadlines, so no scheduled job is required.
+A daily round is created with 7 prompts, ordered from mild to filthy, when the first group member opens it. Its phase is determined by its deadlines, so no scheduled job is required.
 
 | Phase | Time (Eastern) | Actions |
 | --- | --- | --- |

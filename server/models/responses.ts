@@ -38,6 +38,7 @@ export const Round = z.object({
   phase: RoundPhase,
   answerDeadline: z.date(),
   votingDeadline: z.date(),
+  serverNow: z.date(), // so a wrong device clock doesn't matter
   prompts: z
     .object({
       roundPromptId: z.string(),

@@ -60,6 +60,7 @@ const getTodaysRound = protectedProcedure
     return {
       ...round,
       phase: getPhase(round),
+      serverNow: new Date(),
       prompts: round.roundPrompts.map((rp) => ({
         roundPromptId: rp.id,
         text: rp.prompt.text,

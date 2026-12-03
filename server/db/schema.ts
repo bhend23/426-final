@@ -8,6 +8,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -50,6 +51,7 @@ export const groupMembersTable = pgTable(
 export const promptsTable = pgTable("prompts", {
   id: uuid("id").primaryKey().defaultRandom(),
   text: text("text").notNull().unique(),
+  spice: smallint("spice").notNull().default(1), // 1 mild, 2 rude, 3 filthy
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 

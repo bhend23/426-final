@@ -461,7 +461,8 @@ body {
 /* A tube frame with notched corners, made of hard shadows */
 .neon-sign,
 .neon-option,
-.posse-row {
+.posse-row,
+.game-panel {
   --glow: var(--neon);
   --spill: var(--halo);
   margin: calc(2 * var(--dot));
@@ -516,7 +517,8 @@ body {
   text-shadow: none;
 }
 
-.sign-screen .on-scene {
+.sign-screen .on-scene,
+.game-panel .on-scene {
   background: none;
   padding: 0;
 }
@@ -690,6 +692,347 @@ body {
   right: 1%;
 }
 
+.posse-row:has(.posse-link) {
+  position: relative;
+}
+
+/* The whole row is the link */
+.posse-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.posse-row:has(.posse-link:hover) {
+  background: var(--halo);
+}
+
+.posse-link:hover {
+  color: var(--color-white);
+}
+
+.posse-link:focus-visible {
+  outline: none;
+}
+
+.posse-row:has(.posse-link:focus-visible) {
+  outline: 4px solid var(--color-white);
+  outline-offset: 8px;
+}
+
+/* The daily game: sinking into a pint ------------------------------------------ */
+
+.game-screen {
+  --dot: 4px;
+  --sink: 50svh; /* how far one drink takes you */
+  --drunk: calc(var(--depth) / 7);
+  position: relative;
+  min-height: 100svh;
+}
+
+.pint {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-night-deep);
+}
+
+.pint-world {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100svh + 7 * var(--sink));
+  transform: translateY(calc(var(--depth) * -1 * var(--sink)));
+}
+
+.pint-wall {
+  position: relative;
+  height: 58svh;
+  background-color: var(--color-brick);
+  background-size: 32px;
+  image-rendering: pixelated;
+}
+
+.pint-sign {
+  display: none;
+  position: absolute;
+  top: 14%;
+  width: 16rem;
+}
+
+.pint-sign-left {
+  left: 6%;
+}
+
+.pint-sign-right {
+  right: 6%;
+}
+
+@media (min-width: 1200px) {
+  .pint-sign {
+    display: block;
+  }
+}
+
+.pint-foam {
+  position: relative;
+  z-index: 1;
+  height: 64px;
+  margin-top: -32px;
+  background-size: 128px 64px;
+  image-rendering: pixelated;
+}
+
+.pint-beer {
+  position: relative;
+  height: calc((100svh + 7 * var(--sink) - 58svh) / 9);
+}
+
+.pint-dither {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
+  rotate: 180deg;
+  background-size: 32px;
+  image-rendering: pixelated;
+}
+
+/* What happens at each depth */
+.pint-milestone {
+  display: none;
+  position: absolute;
+  top: calc(var(--at) * var(--sink) + 24svh);
+  left: 3%;
+  max-width: 14rem;
+  background: var(--color-night-deep);
+  padding: 0.25rem 0.75rem 0.35rem;
+  font-size: 1.125rem;
+}
+
+.pint-milestone-right {
+  right: 3%;
+  left: auto;
+}
+
+@media (min-width: 1200px) {
+  .pint-milestone {
+    display: block;
+  }
+}
+
+.pint-bubbles i {
+  position: absolute;
+  top: 100%;
+  width: calc((1 + mod(var(--i), 3)) * 4px);
+  aspect-ratio: 1;
+  background: var(--color-white);
+  opacity: 0.45;
+}
+
+.pint-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.14) 3px 4px);
+}
+
+.drunk-gauge {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  right: 1rem;
+  background: var(--color-night-deep);
+  padding: 0.35rem 0.75rem 0.5rem;
+  text-align: right;
+  font-size: 1.125rem;
+}
+
+.drunk-glasses {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+/* Little pints, emptied one by one */
+.drunk-glasses i {
+  width: 12px;
+  height: 18px;
+  border: 2px solid var(--color-white);
+  border-top: 0;
+  background: var(--color-marigold);
+  box-shadow: inset 0 4px var(--color-white);
+}
+
+.drunk-glasses .empty-glass {
+  background: none;
+  box-shadow: none;
+}
+
+.game-content {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  max-width: 40rem;
+  align-content: center;
+  margin-inline: auto;
+  padding: 6rem 1.25rem 2rem;
+}
+
+.game-content-wide {
+  gap: 2rem;
+  align-content: start;
+}
+
+.drinker {
+  width: clamp(6rem, 22svh, 11rem);
+  margin: 0 auto;
+  transform-origin: 50% 100%;
+}
+
+.game-panel {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+.game-form {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+/* Short screens: keep the buttons in view */
+@media (max-height: 640px) {
+  .game-content {
+    padding-block: 5.5rem 1rem;
+  }
+
+  .drinker {
+    width: 4.5rem;
+  }
+
+  .game-panel,
+  .game-form {
+    gap: 0.75rem;
+  }
+
+  .game-panel {
+    padding-block: 0.75rem 1rem;
+  }
+}
+
+@media (max-height: 480px) {
+  .game-content {
+    padding-block: 0.75rem;
+  }
+
+  .drinker {
+    display: none;
+  }
+
+  .game-content-wide {
+    padding-top: 5.5rem;
+  }
+}
+
+/* A sideways phone: the panel fits between the two corners */
+@media (max-height: 480px) and (max-width: 1100px) {
+  .game-content {
+    max-width: 32rem;
+  }
+
+  .game-content:not(.game-content-wide) {
+    margin-inline: max(9.5rem, calc(50% - 16rem));
+  }
+}
+
+@media (max-height: 480px) and (max-width: 640px) {
+  .game-content,
+  .game-content:not(.game-content-wide) {
+    margin-inline: auto;
+    padding-top: 5.5rem;
+  }
+}
+
+.game-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.game-prompt {
+  min-width: 0;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  line-height: 1.25;
+}
+
+/* Double vision, worse with every drink */
+.game-prompt .prompt-text {
+  text-shadow:
+    calc(var(--depth) * 0.7px) 0 rgb(255 111 181 / calc(var(--drunk) * 0.75)),
+    calc(var(--depth) * -0.7px) 0 rgb(108 196 255 / calc(var(--drunk) * 0.75));
+}
+
+.prompt-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.prompt-fill {
+  color: var(--neon);
+}
+
+/* Keeps a blank next to the punctuation that touches it */
+.prompt-joined {
+  white-space: nowrap;
+}
+
+.prompt-blank {
+  display: inline-block;
+  width: 4em;
+  border-bottom: 4px solid var(--neon);
+}
+
+.game-actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.75rem;
+}
+
+.game-actions .pixel-button {
+  padding-inline: 0.5rem;
+}
+
+.ballot,
+.result-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ballot .neon-option {
+  overflow-wrap: anywhere;
+}
+
+.result-list li {
+  display: grid;
+  border-left: 4px solid var(--color-neon-off);
+  padding-left: 0.75rem;
+}
+
+.result-text {
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+}
+
+.result-list .result-winner {
+  border-color: var(--neon);
+}
+
+.result-winner .result-text {
+  color: var(--neon);
+}
+
 /* Pixel controls ---------------------------------------------------------- */
 
 .pixel-button,
@@ -804,6 +1147,32 @@ body {
     animation: lean-in 1.1s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  .pint-world {
+    transition: transform 1.4s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+
+  .drinker {
+    transition: rotate 1.4s;
+    animation: bob 2.4s steps(1) infinite;
+  }
+
+  .game-panel {
+    animation: fade-in 0.5s 0.2s backwards;
+  }
+
+  .game-screen:not([style*="--depth: 0"], [style*="--depth:0"]) .game-panel:only-of-type {
+    animation-delay: 0.9s;
+  }
+
+  .game-prompt .prompt-text {
+    animation: sway 4s ease-in-out infinite;
+  }
+
+  .pint-bubbles i {
+    animation: rise calc(5s + mod(var(--i), 4) * 1.3s) steps(40) infinite;
+    animation-delay: calc(var(--i) * -1.7s);
+  }
+
   .sign-scene {
     animation: lean-in 1.1s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -903,6 +1272,28 @@ body {
   }
   75% {
     transform: translate(-1px, 0);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+/* Barely there when sober, a couple of degrees by the end */
+@keyframes sway {
+  25% {
+    transform: rotate(calc(var(--depth) * 0.25deg));
+  }
+  75% {
+    transform: rotate(calc(var(--depth) * -0.25deg));
+  }
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(-110svh);
   }
 }
 
