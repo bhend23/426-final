@@ -28,7 +28,7 @@ import {
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { getJoinTimes } from "../members";
 
-const profileColumns = { id: true, username: true, avatarUrl: true } as const;
+const profileColumns = { id: true, username: true } as const;
 
 /** Every group the user belongs to (RLS hides the rest). */
 const getGroups = protectedProcedure

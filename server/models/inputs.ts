@@ -32,8 +32,6 @@ export const SignupForm = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
-export const DraftAvatar = z.object({ avatarPath: z.string().max(200).nullable() });
-
 /** Must match the check constraint on groups.neon_color. */
 export const NEON_COLORS = ["pink", "blue", "yellow", "green", "red"] as const;
 export const NeonColor = z.enum(NEON_COLORS);

@@ -51,8 +51,7 @@ const getCurrentRound = protectedProcedure
     const waitingOn = await ctx.db.execute<{
       id: string;
       username: string;
-      avatar_url: string | null;
-    }>(sql`select * from round_waiting_on(${round.id})`);
+    }>(sql`select id, username from round_waiting_on(${round.id})`);
     const [starter] = round.startedBy
       ? await ctx.db
           .select({ userId: groupMembersTable.userId })
@@ -70,7 +69,6 @@ const getCurrentRound = protectedProcedure
       waitingOn: waitingOn.map((p) => ({
         id: p.id,
         username: p.username,
-        avatarUrl: p.avatar_url,
       })),
       canSkip: round.startedBy === mine || !starter,
       prompts: round.roundPrompts.map((rp) => ({

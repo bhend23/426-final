@@ -1,4 +1,4 @@
-/** A player's face: their photo, shown in big blocky pixels, or a pixel person. */
+/** A player's face: a pixel person, picked from their id. */
 import { drawPerson, personColors, POSSES } from "./people";
 import { gridToPaths } from "./pixel-art";
 
@@ -8,27 +8,17 @@ const DRAWN = PEOPLE.map((person) => ({
   paths: gridToPaths(drawPerson(person)),
 }));
 
-/** The same id always gets the same person. */
-function personFor(id: string) {
+function indexFor(id: string) {
   let hash = 0;
   for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
-  return DRAWN[hash % DRAWN.length];
+  return hash % PEOPLE.length;
 }
 
-export default function Avatar({
-  id,
-  src,
-  className,
-}: {
-  id: string;
-  src: string | null;
-  className?: string;
-}) {
-  if (src) {
-    // eslint-disable-next-line @next/next/no-img-element -- tiny pixel art; next/image would smooth it
-    return <img src={src} alt="" className={`avatar ${className ?? ""}`} />;
-  }
-  const { colors, paths } = personFor(id);
+/** A player's pixel person. The same id always gets the same person. */
+export const personFor = (id: string) => PEOPLE[indexFor(id)];
+
+export default function Avatar({ id, className }: { id: string; className?: string }) {
+  const { colors, paths } = DRAWN[indexFor(id)];
   return (
     <svg
       aria-hidden="true"

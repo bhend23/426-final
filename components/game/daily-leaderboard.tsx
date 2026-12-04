@@ -2,8 +2,6 @@
 
 import Avatar from "@/components/pixel/avatar";
 import ErrorText from "@/components/error-text";
-import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
-import { getAvatarUrl } from "@/utils/supabase/storage";
 import { api } from "@/utils/trpc/api";
 
 function pyramid<T>(players: T[]) {
@@ -17,7 +15,6 @@ function pyramid<T>(players: T[]) {
 
 export default function DailyLeaderboard({ groupId }: { groupId: string }) {
   const leaderboard = api.groups.getLeaderboard.useQuery({ groupId, period: "latest" });
-  const supabase = createSupabaseComponentClient();
 
   if (!leaderboard.data) {
     return (
@@ -59,9 +56,6 @@ export default function DailyLeaderboard({ groupId }: { groupId: string }) {
               <div className="pong-cup-row" role="list" aria-label={`Ranked row ${rowIndex + 1}`} key={rowIndex}>
                 {row.map((player) => {
                   const delay = `${(ranked.length - player.rank) * 80}ms`;
-                  const avatarUrl = player.profile.avatarUrl
-                    ? getAvatarUrl(supabase, player.profile.avatarUrl)
-                    : null;
                   return (
                     <article
                       className="pong-cup"
@@ -77,7 +71,7 @@ export default function DailyLeaderboard({ groupId }: { groupId: string }) {
                           <path className="pong-cup-shade" d="M45 16h11v5h-2v7h-2v7h-2v7h-2v7h-2v7h-2v6h-5v3h-5v-3h5v-6h2v-7h2v-7h2v-7h2v-7h2v-7h2v-5h-6z" />
                           <path className="pong-cup-rim" d="M5 8h54v8H5z" />
                         </svg>
-                        <Avatar id={player.profile.id} src={avatarUrl} className="pong-avatar" />
+                        <Avatar id={player.profile.id} className="pong-avatar" />
                         <span className="pong-ball" aria-hidden="true" />
                       </div>
                       <div className="pong-cup-info">

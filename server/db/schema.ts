@@ -20,7 +20,7 @@ const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 export const profilesTable = pgTable("profiles", {
   id: uuid("id").primaryKey(), // same id as auth.users
   username: text("username").notNull(),
-  avatarUrl: text("avatar_url"), // path inside the avatars bucket
+  avatarUrl: text("avatar_url"), // unused for now: avatars are picked from the id
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 

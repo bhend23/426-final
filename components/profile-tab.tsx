@@ -1,18 +1,11 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type ChangeEvent } from "react";
 import ErrorText from "@/components/error-text";
 import Avatar from "@/components/pixel/avatar";
-import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
-import { getAvatarUrl, uploadAvatar } from "@/utils/supabase/storage";
 import { api, type RouterOutputs } from "@/utils/trpc/api";
 
 /** Matches PAGE_SIZE in the profiles router. */
 const PAGE_SIZE = 25;
-/** Photos are shrunk to this many pixels square, then drawn big and blocky. */
-const AVATAR_SIZE = 48;
-const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 type HistoryRound = RouterOutputs["profiles"]["getHistory"][number];
 
@@ -48,82 +41,8 @@ function Retry({ message, onRetry }: { message: string; onRetry: () => void }) {
   );
 }
 
-/** Center-crops and shrinks a photo to a small PNG. */
-async function shrinkPhoto(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = AVATAR_SIZE;
-  canvas.height = AVATAR_SIZE;
-  const context = canvas.getContext("2d")!;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(
-    bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    AVATAR_SIZE,
-    AVATAR_SIZE,
-  );
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Couldn't read that photo");
-  return new File([blob], "avatar.png", { type: "image/png" });
-}
-
 function IdCard({ profile }: { profile: RouterOutputs["profiles"]["getAuthedUserProfile"] }) {
-  const supabase = createSupabaseComponentClient();
-  const queryClient = useQueryClient();
   const stats = api.profiles.getStats.useQuery({ profileId: profile.id });
-  const updateAvatar = api.profiles.updateAvatar.useMutation();
-  const input = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function saveAvatar(path: string | null) {
-    const old = profile.avatarUrl;
-    await updateAvatar.mutateAsync({ avatarPath: path });
-    // Everywhere your face shows up should get the new one
-    await queryClient.invalidateQueries();
-    // Tidy up the old photo. Not worth an error if it fails.
-    if (old) await supabase.storage.from("avatars").remove([old]);
-  }
-
-  async function onPick(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // so picking the same file again still works
-    if (!file) return;
-    setError(null);
-    if (!PHOTO_TYPES.includes(file.type)) {
-      setError("Pick a PNG, JPEG or WebP photo.");
-      return;
-    }
-    setPending(true);
-    try {
-      const photo = await shrinkPhoto(file);
-      const path = await uploadAvatar(supabase, { id: profile.id }, photo);
-      await saveAvatar(path);
-    } catch {
-      setError("Couldn't change your photo. Try again.");
-    }
-    setPending(false);
-  }
-
-  async function onRemove() {
-    setError(null);
-    setPending(true);
-    try {
-      await saveAvatar(null);
-    } catch {
-      setError("Couldn't remove your photo. Try again.");
-    }
-    setPending(false);
-  }
-
-  const src = profile.avatarUrl ? getAvatarUrl(supabase, profile.avatarUrl) : null;
   const memberNumber = profile.id.replaceAll("-", "").slice(0, 8).toUpperCase();
   return (
     <section className="tab-panel id-card" aria-labelledby="id-card-name">
@@ -132,29 +51,7 @@ function IdCard({ profile }: { profile: RouterOutputs["profiles"]["getAuthedUser
         <span>PLAYER ID</span>
       </header>
       <div className="id-photo">
-        <Avatar id={profile.id} src={src} className="id-avatar" />
-        <input
-          ref={input}
-          type="file"
-          accept={PHOTO_TYPES.join(",")}
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={onPick}
-        />
-        <button
-          type="button"
-          disabled={pending}
-          className="pixel-button pixel-button-secondary tab-small-button"
-          onClick={() => input.current?.click()}
-        >
-          {pending ? "Saving…" : src ? "Change photo" : "Add a photo"}
-        </button>
-        {src && !pending && (
-          <button type="button" className="tab-text-button" onClick={onRemove}>
-            Remove photo
-          </button>
-        )}
+        <Avatar id={profile.id} className="id-avatar" />
       </div>
       <div className="id-details">
         <h2 id="id-card-name" className="id-name">{profile.username}</h2>
@@ -170,7 +67,6 @@ function IdCard({ profile }: { profile: RouterOutputs["profiles"]["getAuthedUser
         ) : (
           <p role="status" className="text-lg">Counting…</p>
         )}
-        <ErrorText message={error} />
       </div>
     </section>
   );

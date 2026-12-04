@@ -3,12 +3,10 @@
  * with the player, so someone else's totals leave out their other groups.
  */
 import { TRPCError } from "@trpc/server";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type UserDb } from "@/server/db";
-import { profilesTable } from "@/server/db/schema";
 import {
-  DraftAvatar,
   PaginationParams,
   ProfileIdentity,
   Username,
@@ -46,19 +44,6 @@ const isUsernameAvailable = publicProcedure
       sql`select username_available(${input.username}) as available`,
     );
     return row.available;
-  });
-
-const updateAvatar = protectedProcedure
-  .input(DraftAvatar)
-  .mutation(async ({ ctx, input }) => {
-    const { avatarPath } = input;
-    if (avatarPath && !avatarPath.startsWith(`${ctx.subject.id}/`)) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid avatar" });
-    }
-    await ctx.db
-      .update(profilesTable)
-      .set({ avatarUrl: avatarPath })
-      .where(eq(profilesTable.id, ctx.subject.id));
   });
 
 const getStats = protectedProcedure
@@ -144,7 +129,6 @@ export const profilesApiRouter = createTRPCRouter({
   getProfile,
   getAuthedUserProfile,
   isUsernameAvailable,
-  updateAvatar,
   getStats,
   getHistory,
 });

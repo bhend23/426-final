@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Drinker from "./drinker";
-import Pint from "./pint";
+import BarCrawl from "./bar-crawl";
 import { DRINKS, STAGES } from "./stages";
 
-/** The pint, the gauge, and a panel in front of them. */
+/** The bar, the gauge, and a panel in front of them. */
 export default function GameShell({
   depth,
   color,
@@ -21,7 +21,7 @@ export default function GameShell({
       data-neon={color}
       style={{ "--depth": depth } as React.CSSProperties}
     >
-      <Pint />
+      <BarCrawl depth={depth} />
       <Link href="/posses" className="corner-button pixel-button pixel-button-secondary">
         Your posses
       </Link>
@@ -41,7 +41,7 @@ export default function GameShell({
   );
 }
 
-/** Replays its entrance whenever `id` changes, after the camera has sunk. */
+/** Replays its entrance whenever `id` changes, after the camera has moved. */
 export function Panel({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     <section key={id} className="game-panel">
