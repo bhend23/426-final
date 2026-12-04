@@ -4,6 +4,7 @@ import { useState } from "react";
 import ErrorText from "@/components/error-text";
 import { api } from "@/utils/trpc/api";
 import { GameShell, Panel } from ".";
+import AllTimeBoard from "./all-time-board";
 import Answering from "./answering";
 import Results from "./results";
 import Voting from "./voting";
@@ -177,6 +178,7 @@ export default function PosseGame({ groupId }: { groupId: string }) {
           </p>
         )}
       </Panel>
+      <AllTimeBoard groupId={groupId} />
     </GameShell>
   );
 }

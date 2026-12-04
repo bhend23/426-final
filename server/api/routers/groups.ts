@@ -174,6 +174,11 @@ const getLeaderboard = protectedProcedure
             .filter((a) => a.userId === profile.id)
             .flatMap((a) => a.votes.map((v) => v.voterId)),
         );
+        const roundsPlayed = counted.filter((round) =>
+          round.roundPrompts.some((rp) =>
+            rp.answers.some((a) => a.userId === profile.id),
+          ),
+        ).length;
         let points = 0;
         let promptWins = 0;
         let mvpDays = 0;
@@ -187,6 +192,7 @@ const getLeaderboard = protectedProcedure
           points,
           promptWins,
           mvpDays,
+          roundsPlayed,
           streak: currentStreak(datesPlayed, today),
           biggestFan: group.members.find((m) => m.id === fanId) ?? null,
         };

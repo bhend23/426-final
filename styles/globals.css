@@ -1331,6 +1331,113 @@ body {
   color: var(--neon);
 }
 
+/* All-time standings: a podium for the top 3, a wall of shame for the bottom */
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+}
+
+/* Listed 1, 2, 3 for screen readers; shown 2, 1, 3 */
+.podium-place:nth-child(1) {
+  grid-area: 1 / 2;
+}
+
+.podium-place:nth-child(2) {
+  grid-area: 1 / 1;
+}
+
+.podium-place:nth-child(3) {
+  grid-area: 1 / 3;
+}
+
+.podium-place {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.podium-avatar {
+  width: 4rem;
+  height: 4rem;
+}
+
+.podium-place:nth-child(1) .podium-avatar {
+  width: 5rem;
+  height: 5rem;
+}
+
+.podium-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  line-height: 1.15;
+}
+
+.podium-points {
+  color: var(--color-neon-off);
+}
+
+.podium-step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 3rem;
+  margin-top: 0.25rem;
+  background: var(--color-marigold-deep);
+  color: var(--color-night-deep);
+  font-size: 2rem;
+  clip-path: polygon(var(--dot) 0, calc(100% - var(--dot)) 0, calc(100% - var(--dot)) var(--dot), 100% var(--dot), 100% 100%, 0 100%, 0 var(--dot), var(--dot) var(--dot));
+}
+
+.podium-place:nth-child(1) .podium-step {
+  height: 6rem;
+  background: var(--color-marigold);
+}
+
+.podium-place:nth-child(2) .podium-step {
+  height: 4.5rem;
+  background: var(--color-neon-off);
+}
+
+.shame-photos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  padding-block: 0.5rem;
+}
+
+/* Pinned up crooked, like a photo behind the bar */
+.shame-photo {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  width: 8rem;
+  padding: 0.5rem 0.5rem 0.75rem;
+  background: var(--color-white);
+  color: var(--color-night-deep);
+  text-align: center;
+  rotate: -4deg;
+  clip-path: polygon(var(--dot) 0, calc(100% - var(--dot)) 0, calc(100% - var(--dot)) var(--dot), 100% var(--dot), 100% calc(100% - var(--dot)), calc(100% - var(--dot)) calc(100% - var(--dot)), calc(100% - var(--dot)) 100%, var(--dot) 100%, var(--dot) calc(100% - var(--dot)), 0 calc(100% - var(--dot)), 0 var(--dot), var(--dot) var(--dot));
+}
+
+.shame-photo:nth-child(even) {
+  rotate: 3deg;
+}
+
+.shame-photo .podium-points {
+  color: var(--color-brick);
+}
+
+.shame-avatar {
+  width: 6rem;
+  height: 6rem;
+}
+
 .pong-leaderboard {
   gap: 1.5rem;
   min-width: 0;

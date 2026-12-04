@@ -84,6 +84,7 @@ export const LeaderboardRow = z.object({
   points: z.number(),
   promptWins: z.number(),
   mvpDays: z.number(),
+  roundsPlayed: z.number(), // in the period, counting only finished rounds
   streak: z.number(),
   biggestFan: Profile.nullable(),
 });
