@@ -60,9 +60,12 @@ export const roundsTable = pgTable("rounds", {
   groupId: uuid("group_id")
     .notNull()
     .references(() => groupsTable.id),
-  roundDate: date("round_date", { mode: "string" }).notNull(), // Eastern time
-  answerDeadline: timestamptz("answer_deadline").notNull(),
-  votingDeadline: timestamptz("voting_deadline").notNull(),
+  roundDate: date("round_date", { mode: "string" }).notNull(), // day it started, Eastern time
+  phase: text("phase", { enum: ["answering", "voting", "revealed"] })
+    .notNull()
+    .default("answering"),
+  startedBy: uuid("started_by").references(() => profilesTable.id),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 
 export const roundPromptsTable = pgTable("round_prompts", {

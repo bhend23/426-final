@@ -76,9 +76,8 @@ const getStats = protectedProcedure
       },
     });
 
-    // Points count revealed rounds; a player's own streak also counts today's.
-    const now = new Date();
-    const revealed = rounds.filter((round) => round.votingDeadline <= now);
+    // Points count finished rounds; a player's streak also counts unfinished ones.
+    const revealed = rounds.filter((round) => round.phase === "revealed");
     let points = 0;
     let promptWins = 0;
     let bestAnswer: z.infer<typeof ProfileStats>["bestAnswer"] = null;
@@ -101,7 +100,7 @@ const getStats = protectedProcedure
     return { points, promptWins, streak, bestAnswer };
   });
 
-/** Revealed rounds the player answered in, newest first. */
+/** Finished rounds the player answered in, newest first. */
 const getHistory = protectedProcedure
   .input(ProfileIdentity.extend(PaginationParams.shape))
   .output(HistoryRound.array())
@@ -109,10 +108,10 @@ const getHistory = protectedProcedure
     const { profileId, cursor } = input;
     const rounds = await ctx.db.query.roundsTable.findMany({
       where: {
-        votingDeadline: { lte: new Date() },
+        phase: "revealed",
         roundPrompts: { answers: { userId: profileId } },
       },
-      orderBy: { roundDate: "desc", id: "asc" },
+      orderBy: { createdAt: "desc", id: "asc" },
       offset: cursor,
       limit: PAGE_SIZE,
       with: {

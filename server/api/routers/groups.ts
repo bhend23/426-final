@@ -123,8 +123,8 @@ const leaveGroup = protectedProcedure
   });
 
 /**
- * Current members ranked by points over revealed rounds. Daily is the latest
- * revealed round and weekly starts on Monday. Streaks always use all rounds.
+ * Current members ranked by points over finished rounds. Latest is the most
+ * recent finished round and weekly starts on Monday. Streaks use all rounds.
  */
 const getLeaderboard = protectedProcedure
   .input(GroupIdentity.extend({ period: LeaderboardPeriod }))
@@ -138,15 +138,15 @@ const getLeaderboard = protectedProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "Group not found" });
     }
     const rounds = await ctx.db.query.roundsTable.findMany({
-      where: { groupId: group.id, votingDeadline: { lte: new Date() } },
-      orderBy: { roundDate: "desc" },
+      where: { groupId: group.id, phase: "revealed" },
+      orderBy: { createdAt: "desc" },
       with: { roundPrompts: { with: { answers: { with: { votes: true } } } } },
     });
 
     const today = gameToday();
     const monday = weekStart(today);
     const counted =
-      input.period === "daily"
+      input.period === "latest"
         ? rounds.slice(0, 1)
         : input.period === "weekly"
           ? rounds.filter((round) => round.roundDate >= monday)

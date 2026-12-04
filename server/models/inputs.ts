@@ -65,5 +65,12 @@ export const DraftVote = z.object({
   answerId: z.guid(),
 });
 
-export const LeaderboardPeriod = z.enum(["daily", "weekly", "all-time"]);
+/** Moves a round on from this phase, so a double click can't skip twice. */
+export const SkipAhead = z.object({
+  roundId: z.guid(),
+  from: z.enum(["answering", "voting"]),
+});
+
+/** "latest" is the most recent finished round. */
+export const LeaderboardPeriod = z.enum(["latest", "weekly", "all-time"]);
 export type LeaderboardPeriod = z.infer<typeof LeaderboardPeriod>;

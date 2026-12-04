@@ -132,7 +132,7 @@ function Created({ name, joinCode }: { name: string; joinCode: string | null }) 
       </p>
       {joinCode && (
         <>
-          <p className="join-code">{joinCode}</p>
+          <p className="join-code numeric">{joinCode}</p>
           <button
             type="button"
             className="pixel-button pixel-button-primary"

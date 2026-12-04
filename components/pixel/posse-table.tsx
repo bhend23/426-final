@@ -24,6 +24,8 @@ import {
   TABLE_COLORS,
   TABLE_HEIGHT,
   TABLE_WIDTH,
+  WALLET_HEIGHT,
+  WALLET_WIDTH,
 } from "./table-art";
 
 const BRICK = brickDataUri();
@@ -57,6 +59,7 @@ const SIGNS: Sign[] = [
   { name: "open", x: -32, y: -77, flicker: true },
   { name: "beer", x: -112, y: -76 },
   { name: "cocktail", x: 72, y: -76 },
+  { name: "pool8", x: 152, y: -78 },
 ];
 const at = ({ x, y }: Spot) => ({ "--x": x, "--y": y }) as React.CSSProperties;
 
@@ -107,6 +110,10 @@ export function Bottles() {
 
 export function Cards() {
   return <Drawing name="cards" width={CARDS_WIDTH} height={CARDS_HEIGHT} />;
+}
+
+export function Wallet() {
+  return <Drawing name="wallet" width={WALLET_WIDTH} height={WALLET_HEIGHT} />;
 }
 
 export default function PosseTable() {

@@ -306,6 +306,45 @@ function drawCards(): Grid {
   return grid;
 }
 
+/** The Your tab button: your wallet, with your ID and some cash poking out. */
+export const WALLET_WIDTH = 46;
+export const WALLET_HEIGHT = 40;
+function drawWallet(): Grid {
+  const grid = blank(WALLET_WIDTH, WALLET_HEIGHT);
+  // A folded bill, sticking out the top
+  fill(grid, 6, 4, 22, 12, "e");
+  fill(grid, 7, 5, 20, 1, "g");
+  fill(grid, 14, 7, 6, 6, "G");
+  fill(grid, 16, 8, 2, 4, "g");
+  // Your ID, at a tilt
+  for (let j = 0; j < 16; j += 1) fill(grid, 22 + Math.floor(j / 5), 1 + j, 18, 1, "w");
+  fill(grid, 24, 4, 6, 7, "b");
+  fill(grid, 26, 5, 2, 2, "n");
+  fill(grid, 25, 8, 4, 3, "C");
+  fill(grid, 32, 5, 6, 1, "S");
+  fill(grid, 32, 8, 5, 1, "S");
+  fill(grid, 32, 11, 6, 1, "S");
+  // The wallet
+  fill(grid, 2, 14, 42, 24, "5");
+  fill(grid, 2, 14, 42, 3, "6");
+  fill(grid, 2, 34, 42, 4, "4");
+  fill(grid, 40, 14, 4, 24, "4");
+  for (let x = 5; x < 39; x += 3) {
+    fill(grid, x, 18, 2, 1, "7");
+    fill(grid, x, 32, 2, 1, "7");
+  }
+  for (let y = 20; y < 31; y += 3) {
+    fill(grid, 5, y, 1, 2, "7");
+    fill(grid, 37, y, 1, 2, "7");
+  }
+  // The clasp
+  fill(grid, 30, 22, 10, 6, "4");
+  fill(grid, 31, 23, 8, 4, "3");
+  fill(grid, 36, 24, 2, 2, "s");
+  fill(grid, 4, 15, 8, 1, "7");
+  return outline(grid);
+}
+
 export const BUBBLE_WIDTH = 24;
 export const BUBBLE_HEIGHT = 17;
 function drawBubble(kind: "dots" | "laugh"): Grid {
@@ -326,6 +365,7 @@ export const TABLE_ART = {
   beer: gridToPaths(drawBeer()),
   bottles: gridToPaths(drawBottles()),
   cards: gridToPaths(drawCards()),
+  wallet: gridToPaths(drawWallet()),
   dots: gridToPaths(drawBubble("dots")),
   laugh: gridToPaths(drawBubble("laugh")),
 };

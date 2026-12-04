@@ -1,12 +1,14 @@
-/** Daily rounds: prompts, answers, voting and results. */
+/** Rounds: prompts, answers, voting and results. */
 import { TRPCError } from "@trpc/server";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { groupMembersTable } from "@/server/db/schema";
 import {
   DraftAnswer,
   DraftVote,
   GroupIdentity,
   PaginationParams,
   RoundIdentity,
+  SkipAhead,
 } from "@/server/models/inputs";
 import {
   BallotAnswer,
@@ -21,29 +23,18 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 /** Number of past rounds to load per page. */
 const PAGE_SIZE = 25;
 
-function getPhase(round: { answerDeadline: Date; votingDeadline: Date }) {
-  const now = new Date();
-  if (now < round.answerDeadline) return "answering" as const;
-  if (now < round.votingDeadline) return "voting" as const;
-  return "revealed" as const;
-}
-
 /**
- * Today's round, created the first time a member asks for it. Null when nobody
- * opened the group before the answer deadline.
+ * The group's latest round, finished or not, as seen by the caller. Null
+ * before anyone has started one.
  */
-const getTodaysRound = protectedProcedure
+const getCurrentRound = protectedProcedure
   .input(GroupIdentity)
   .output(Round.nullable())
   .query(async ({ ctx, input }) => {
-    const [row] = await ctx.db.execute<{ id: string | null }>(
-      sql`select get_or_create_round(${input.groupId}) as id`,
-    );
-    if (!row.id) return null;
-
     const mine = ctx.subject.id;
     const round = await ctx.db.query.roundsTable.findFirst({
-      where: { id: row.id },
+      where: { groupId: input.groupId },
+      orderBy: { createdAt: "desc" },
       with: {
         roundPrompts: {
           orderBy: { position: "asc" },
@@ -55,12 +46,33 @@ const getTodaysRound = protectedProcedure
         },
       },
     });
-    if (!round) throw new TRPCError({ code: "NOT_FOUND" });
+    if (!round) return null;
+
+    const waitingOn = await ctx.db.execute<{
+      id: string;
+      username: string;
+      avatar_url: string | null;
+    }>(sql`select * from round_waiting_on(${round.id})`);
+    const [starter] = round.startedBy
+      ? await ctx.db
+          .select({ userId: groupMembersTable.userId })
+          .from(groupMembersTable)
+          .where(
+            and(
+              eq(groupMembersTable.groupId, round.groupId),
+              eq(groupMembersTable.userId, round.startedBy),
+            ),
+          )
+      : [];
 
     return {
       ...round,
-      phase: getPhase(round),
-      serverNow: new Date(),
+      waitingOn: waitingOn.map((p) => ({
+        id: p.id,
+        username: p.username,
+        avatarUrl: p.avatar_url,
+      })),
+      canSkip: round.startedBy === mine || !starter,
       prompts: round.roundPrompts.map((rp) => ({
         roundPromptId: rp.id,
         text: rp.prompt.text,
@@ -70,8 +82,25 @@ const getTodaysRound = protectedProcedure
     };
   });
 
+/** Starts a round, or returns the one still being played. */
+const startRound = protectedProcedure
+  .input(GroupIdentity)
+  .mutation(async ({ ctx, input }) => {
+    const [row] = await ctx.db.execute<{ id: string }>(
+      sql`select start_round(${input.groupId}) as id`,
+    );
+    return row.id;
+  });
+
+/** The starter moves the round on without the people it's waiting on. */
+const skipAhead = protectedProcedure
+  .input(SkipAhead)
+  .mutation(async ({ ctx, input }) => {
+    await ctx.db.execute(sql`select skip_ahead(${input.roundId}, ${input.from})`);
+  });
+
 // The two inserts below are raw SQL because Drizzle lists every column, and
-// users may only write these ones. RLS enforces deadlines and membership.
+// users may only write these ones. RLS and triggers enforce phases and membership.
 
 const submitAnswer = protectedProcedure
   .input(DraftAnswer)
@@ -115,7 +144,7 @@ const getResults = protectedProcedure
   .output(RoundResults)
   .query(async ({ ctx, input }) => {
     const round = await ctx.db.query.roundsTable.findFirst({
-      where: { id: input.roundId, votingDeadline: { lte: new Date() } },
+      where: { id: input.roundId, phase: "revealed" },
       with: {
         roundPrompts: {
           orderBy: { position: "asc" },
@@ -164,7 +193,7 @@ const getResults = protectedProcedure
     };
   });
 
-/** A group's revealed rounds, newest first. */
+/** A group's finished rounds, newest first. */
 const getPastRounds = protectedProcedure
   .input(GroupIdentity.extend(PaginationParams.shape))
   .output(RoundSummary.array())
@@ -172,16 +201,18 @@ const getPastRounds = protectedProcedure
     ctx.db.query.roundsTable.findMany({
       where: {
         groupId: input.groupId,
-        votingDeadline: { lte: new Date() },
+        phase: "revealed",
       },
-      orderBy: { roundDate: "desc" },
+      orderBy: { createdAt: "desc" },
       offset: input.cursor,
       limit: PAGE_SIZE,
     }),
   );
 
 export const roundsApiRouter = createTRPCRouter({
-  getTodaysRound,
+  getCurrentRound,
+  startRound,
+  skipAhead,
   submitAnswer,
   submitVote,
   getBallot,

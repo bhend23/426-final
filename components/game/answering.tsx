@@ -5,19 +5,19 @@ import ErrorText from "@/components/error-text";
 import { DraftAnswer } from "@/server/models/inputs";
 import { api, type RouterOutputs } from "@/utils/trpc/api";
 import { GameShell, Panel, PromptText } from ".";
-import Countdown from "./countdown";
+import Waiting from "./waiting";
 
-type Round = NonNullable<RouterOutputs["rounds"]["getTodaysRound"]>;
+type Round = NonNullable<RouterOutputs["rounds"]["getCurrentRound"]>;
 
 /** Seven prompts. Each one answered (or skipped) is another drink. */
-export default function Answering({ round, color, clockOffset }: { round: Round; color: string; clockOffset: number }) {
+export default function Answering({ round, color }: { round: Round; color: string }) {
   const utils = api.useUtils();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const submit = api.rounds.submitAnswer.useMutation({
     onSuccess: (_, { roundPromptId, text: answer }) => {
-      utils.rounds.getTodaysRound.setData({ groupId: round.groupId }, (old) =>
+      utils.rounds.getCurrentRound.setData({ groupId: round.groupId }, (old) =>
         old && {
           ...old,
           prompts: old.prompts.map((p) =>
@@ -27,7 +27,8 @@ export default function Answering({ round, color, clockOffset }: { round: Round;
       );
       setText("");
     },
-    onError: () => utils.rounds.getTodaysRound.invalidate(),
+    // The last answer may have opened voting
+    onSettled: () => utils.rounds.getCurrentRound.invalidate({ groupId: round.groupId }),
   });
 
   const total = round.prompts.length;
@@ -52,9 +53,12 @@ export default function Answering({ round, color, clockOffset }: { round: Round;
           <h1 className="game-heading">
             {unanswered === 0 ? "You drank it all" : unanswered === total ? "You skipped everything" : "Last call"}
           </h1>
-          <p className="text-xl">
-            <Countdown to={round.answerDeadline} offset={clockOffset} label="Voting opens" />
-          </p>
+          {unanswered > 0 && (
+            <p className="text-xl">
+              Voting waits until you&apos;ve answered all <span className="numeric">{total}</span>.
+            </p>
+          )}
+          <Waiting round={round} />
           {unanswered > 0 && (
             <button
               type="button"
@@ -74,7 +78,8 @@ export default function Answering({ round, color, clockOffset }: { round: Round;
       <Panel id={prompt.roundPromptId}>
         <form onSubmit={onSubmit} noValidate className="game-form">
           <p className="text-lg">
-            Drink {depth + 1} of {total}
+            Drink <span className="numeric">{depth + 1}</span> of{" "}
+            <span className="numeric">{total}</span>
           </p>
           <h1 className="game-prompt">
             <PromptText text={prompt.text} fill={text} />

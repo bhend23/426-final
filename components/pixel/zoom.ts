@@ -85,3 +85,16 @@ export async function zoomToSign(name: string) {
   fadeOutLast(sign);
   await zoomIn(scene, sign);
 }
+
+/** Home to the tab: pull the wallet off the table. */
+export async function zoomToWallet() {
+  const scene = document.querySelector<HTMLElement>(".table-scene");
+  const wallet = document.querySelector<HTMLElement>("[data-wallet]");
+  if (!scene || !wallet || prefersStillness()) return;
+
+  wallet.style.zIndex = "2";
+  fadeInCover(scene);
+  document.querySelector(".back-to-login")?.animate([{}, { opacity: 0, offset: 0.3 }, { opacity: 0 }], TIMING);
+  fadeOutLast(wallet);
+  await zoomIn(scene, wallet);
+}

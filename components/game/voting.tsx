@@ -4,19 +4,19 @@ import { useState, type FormEvent } from "react";
 import ErrorText from "@/components/error-text";
 import { api, type RouterOutputs } from "@/utils/trpc/api";
 import { GameShell, Panel, PromptText } from ".";
-import Countdown from "./countdown";
+import Waiting from "./waiting";
 
-type Round = NonNullable<RouterOutputs["rounds"]["getTodaysRound"]>;
+type Round = NonNullable<RouterOutputs["rounds"]["getCurrentRound"]>;
 
 /** One vote per prompt, among everyone else's anonymous answers. */
-export default function Voting({ round, color, clockOffset }: { round: Round; color: string; clockOffset: number }) {
+export default function Voting({ round, color }: { round: Round; color: string }) {
   const utils = api.useUtils();
   const ballot = api.rounds.getBallot.useQuery({ roundId: round.id });
   const [skipped, setSkipped] = useState<string[]>([]);
   const [choice, setChoice] = useState<string | null>(null);
   const vote = api.rounds.submitVote.useMutation({
     onSuccess: (_, { roundPromptId, answerId }) => {
-      utils.rounds.getTodaysRound.setData({ groupId: round.groupId }, (old) =>
+      utils.rounds.getCurrentRound.setData({ groupId: round.groupId }, (old) =>
         old && {
           ...old,
           prompts: old.prompts.map((p) =>
@@ -26,7 +26,8 @@ export default function Voting({ round, color, clockOffset }: { round: Round; co
       );
       setChoice(null);
     },
-    onError: () => utils.rounds.getTodaysRound.invalidate(),
+    // The last vote may have finished the round
+    onSettled: () => utils.rounds.getCurrentRound.invalidate({ groupId: round.groupId }),
   });
 
   if (!ballot.data) {
@@ -67,11 +68,12 @@ export default function Voting({ round, color, clockOffset }: { round: Round; co
       <GameShell depth={depth} color={color}>
         <Panel id="done">
           <h1 className="game-heading">
-            {prompts.length === 0 ? "Nobody else answered today" : "Your votes are in"}
+            {prompts.length === 0 ? "Nobody else answered" : "Your votes are in"}
           </h1>
-          <p className="text-xl">
-            <Countdown to={round.votingDeadline} offset={clockOffset} label="Results" />
-          </p>
+          {unvoted > 0 && (
+            <p className="text-xl">Results wait until you&apos;ve voted on every drink.</p>
+          )}
+          <Waiting round={round} />
           {unvoted > 0 && (
             <button type="button" className="pixel-button pixel-button-primary" onClick={() => setSkipped([])}>
               Vote on what you skipped
@@ -93,7 +95,8 @@ export default function Voting({ round, color, clockOffset }: { round: Round; co
       <Panel id={prompt.roundPromptId}>
         <form onSubmit={onSubmit} className="game-form">
           <p className="text-lg">
-            Vote {done + 1} of {prompts.length}
+            Vote <span className="numeric">{done + 1}</span> of{" "}
+            <span className="numeric">{prompts.length}</span>
           </p>
           <h1 className="game-prompt">
             <PromptText text={prompt.text} />

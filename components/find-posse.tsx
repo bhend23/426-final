@@ -10,6 +10,7 @@ import { api } from "@/utils/trpc/api";
 
 /** Wait for a pause in typing before searching. */
 const TYPING_PAUSE = 250;
+const MAX_POSSE_MEMBERS = 100;
 
 export default function FindPosse() {
   const [text, setText] = useState("");
@@ -107,13 +108,17 @@ function FoundPosse({ posse }: { posse: z.infer<typeof FoundGroup> }) {
       <div className="posse-info">
         <span className="posse-name">{posse.name}</span>
         <span>
-          {posse.isPublic ? "Public" : "Private"}, {posse.memberCount}{" "}
+          {posse.isPublic ? "Public" : "Private"}, <span className="numeric">{posse.memberCount}</span>{" "}
           {posse.memberCount === 1 ? "member" : "members"}
         </span>
       </div>
       {joined ? (
         <p role="status" className="posse-joined">
           You&apos;re in. <Link href="/posses">See your posses</Link>
+        </p>
+      ) : posse.memberCount >= MAX_POSSE_MEMBERS ? (
+        <p role="status" className="posse-joined">
+          Full (<span className="numeric">100</span> members)
         </p>
       ) : (
         !asking && (

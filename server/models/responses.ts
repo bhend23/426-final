@@ -36,9 +36,8 @@ export const Round = z.object({
   groupId: z.string(),
   roundDate: z.string(),
   phase: RoundPhase,
-  answerDeadline: z.date(),
-  votingDeadline: z.date(),
-  serverNow: z.date(), // so a wrong device clock doesn't matter
+  waitingOn: Profile.array(), // members who still have to answer or vote
+  canSkip: z.boolean(), // the starter, or anyone once the starter has left
   prompts: z
     .object({
       roundPromptId: z.string(),
