@@ -1182,7 +1182,7 @@ body {
 }
 
 .drinker-loading {
-  aspect-ratio: 48 / 56;
+  aspect-ratio: 1;
 }
 
 .game-panel {

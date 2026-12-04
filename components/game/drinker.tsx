@@ -1,61 +1,57 @@
 "use client";
 
-/** The one drinking: you, as your avatar. Gets worse with every drink. */
-import { useMemo } from "react";
-import { personFor } from "@/components/pixel/avatar";
-import type { Person } from "@/components/pixel/people";
-import { gridToPaths } from "@/components/pixel/pixel-art";
-import { closeUpColors, drawFriend } from "@/components/pixel/table-art";
+/**
+ * The one drinking: you, drawn exactly like your avatar on your profile, and
+ * worse with every drink. Coordinates are on the avatar's 16x24 grid: eyes at
+ * x 5 and 10 on rows 8-9, mouth at x 7-8 on row 11.
+ */
+import { avatarFor, AVATAR_VIEW_BOX } from "@/components/pixel/avatar";
+import { closeUpColors } from "@/components/pixel/table-art";
 import { api } from "@/utils/trpc/api";
 
 export default function Drinker({ depth }: { depth: number }) {
   const me = api.profiles.getAuthedUserProfile.useQuery();
-  const tilt = { rotate: `${depth % 2 ? depth * 1.5 : -depth * 1.5}deg` };
-
   // Holds the space while loading, so nobody else's face flashes up
   if (!me.data) return <div className="drinker drinker-loading" aria-hidden="true" />;
-  return <PixelDrinker person={personFor(me.data.id)} depth={depth} tilt={tilt} />;
-}
 
-type Props = { depth: number; tilt: React.CSSProperties };
-
-/** Your pixel person up close: red cheeks, heavy eyelids, then X eyes. */
-function PixelDrinker({ person, depth, tilt }: Props & { person: Person }) {
-  const { colors, paths } = useMemo(
-    () => ({ colors: closeUpColors(person), paths: gridToPaths(drawFriend(person).slice(0, 56)) }),
-    [person],
-  );
+  const { person, colors, paths } = avatarFor(me.data.id);
+  const shade = closeUpColors(person);
+  const extras = person.extras ?? [];
+  const eyesShowing = !extras.includes("shades"); // shades hide them anyway
   return (
     <svg
       className="drinker"
-      viewBox="0 0 48 56"
+      viewBox={AVATAR_VIEW_BOX}
       shapeRendering="crispEdges"
       aria-hidden="true"
-      style={tilt}
+      style={{ rotate: `${depth % 2 ? depth * 1.5 : -depth * 1.5}deg` }}
     >
       {paths.map(({ key, d }) => (
         <path key={key} d={d} fill={colors[key]} />
       ))}
-      {depth >= 2 && (
-        <path d="M13 27h5v2h-5zM30 27h5v2h-5z" fill="var(--color-neon-red)" />
+      {/* Flushed cheeks */}
+      {depth >= 2 && <path d="M3 10h2v1h-2zM11 10h2v1h-2z" fill="var(--color-neon-red)" />}
+      {/* Heavy eyelids, then eyes shut to a line, then X eyes */}
+      {eyesShowing && depth >= 3 && depth < 7 && (
+        <path d="M5 8h1v1h-1zM10 8h1v1h-1z" fill={shade.S} />
       )}
-      {/* Heavy eyelids, then X eyes */}
-      {depth >= 3 && depth < 7 && (
-        <path d={depth < 5 ? "M15 21h5v2h-5zM28 21h5v2h-5z" : "M15 21h5v3h-5zM28 21h5v3h-5z"} fill={colors.S} />
+      {eyesShowing && depth >= 5 && depth < 7 && (
+        <path d="M4 9h3v1h-3zM9 9h3v1h-3z" fill={colors.e} />
       )}
       {depth >= 7 && (
         <>
-          <path d="M14 21h6v6h-6zM28 21h6v6h-6z" fill={colors.s} />
+          <path d="M4 7h3v3h-3zM9 7h3v3h-3z" fill={colors.s} />
           <path
-            d="M15 22h1v1h-1zM19 22h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM17 24h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM15 26h1v1h-1zM19 26h1v1h-1zM28 22h1v1h-1zM32 22h1v1h-1zM29 23h1v1h-1zM31 23h1v1h-1zM30 24h1v1h-1zM29 25h1v1h-1zM31 25h1v1h-1zM28 26h1v1h-1zM32 26h1v1h-1z"
+            d="M4 7h1v1h-1zM6 7h1v1h-1zM5 8h1v1h-1zM4 9h1v1h-1zM6 9h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM10 8h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1z"
             fill={colors.e}
           />
         </>
       )}
+      {/* Mouth hanging open */}
       {depth >= 4 && (
         <>
-          <path d="M20 30h8v4h-8z" fill={colors.M} />
-          <path d="M22 32h4v3h-4z" fill={colors.m} />
+          <path d="M6 11h4v1h-4z" fill={shade.M} />
+          <path d="M7 12h2v1h-2z" fill={shade.m} />
         </>
       )}
     </svg>
