@@ -1,4 +1,6 @@
-/** A player's face: a pixel person, picked from their id. */
+/** A player's face: their painted avatar, or else a pixel person picked from their id. */
+import { createSupabaseComponentClient } from "@/utils/supabase/clients/component";
+import { getAvatarUrl } from "@/utils/supabase/storage";
 import { drawPerson, personColors, POSSES } from "./people";
 import { gridToPaths } from "./pixel-art";
 
@@ -21,7 +23,19 @@ export const avatarFor = (id: string) => DRAWN[indexFor(id)];
 /** The part of the 16x24 person an avatar shows: head and shoulders. */
 export const AVATAR_VIEW_BOX = "0 1 16 16";
 
-export default function Avatar({ id, className }: { id: string; className?: string }) {
+type Props = { id: string; avatarUrl?: string | null; className?: string };
+
+export default function Avatar({ id, avatarUrl, className }: Props) {
+  if (avatarUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a 16px image needs no optimizing
+      <img
+        src={getAvatarUrl(createSupabaseComponentClient(), avatarUrl)}
+        alt=""
+        className={`avatar ${className ?? ""}`}
+      />
+    );
+  }
   const { colors, paths } = avatarFor(id);
   return (
     <svg

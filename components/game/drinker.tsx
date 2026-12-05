@@ -5,7 +5,7 @@
  * worse with every drink. Coordinates are on the avatar's 16x24 grid: eyes at
  * x 5 and 10 on rows 8-9, mouth at x 7-8 on row 11.
  */
-import { avatarFor, AVATAR_VIEW_BOX } from "@/components/pixel/avatar";
+import Avatar, { avatarFor, AVATAR_VIEW_BOX } from "@/components/pixel/avatar";
 import { closeUpColors } from "@/components/pixel/table-art";
 import { api } from "@/utils/trpc/api";
 
@@ -13,6 +13,16 @@ export default function Drinker({ depth }: { depth: number }) {
   const me = api.profiles.getAuthedUserProfile.useQuery();
   // Holds the space while loading, so nobody else's face flashes up
   if (!me.data) return <div className="drinker drinker-loading" aria-hidden="true" />;
+
+  const sway = { rotate: `${depth % 2 ? depth * 1.5 : -depth * 1.5}deg` };
+  // A painted avatar sways too, but the drunk face below only fits a pixel person
+  if (me.data.avatarUrl) {
+    return (
+      <div className="drinker" style={sway}>
+        <Avatar id={me.data.id} avatarUrl={me.data.avatarUrl} className="w-full" />
+      </div>
+    );
+  }
 
   const { person, colors, paths } = avatarFor(me.data.id);
   const shade = closeUpColors(person);
@@ -24,7 +34,7 @@ export default function Drinker({ depth }: { depth: number }) {
       viewBox={AVATAR_VIEW_BOX}
       shapeRendering="crispEdges"
       aria-hidden="true"
-      style={{ rotate: `${depth % 2 ? depth * 1.5 : -depth * 1.5}deg` }}
+      style={sway}
     >
       {paths.map(({ key, d }) => (
         <path key={key} d={d} fill={colors[key]} />

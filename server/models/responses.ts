@@ -5,6 +5,7 @@ import { NeonColor } from "./inputs";
 export const Profile = z.object({
   id: z.string(),
   username: z.string(),
+  avatarUrl: z.string().nullable().default(null), // a painted avatar, if they made one
 });
 
 export const Group = z.object({

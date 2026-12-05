@@ -71,7 +71,7 @@ export default function DailyLeaderboard({ groupId }: { groupId: string }) {
                           <path className="pong-cup-shade" d="M45 16h11v5h-2v7h-2v7h-2v7h-2v7h-2v7h-2v6h-5v3h-5v-3h5v-6h2v-7h2v-7h2v-7h2v-7h2v-7h2v-5h-6z" />
                           <path className="pong-cup-rim" d="M5 8h54v8H5z" />
                         </svg>
-                        <Avatar id={player.profile.id} className="pong-avatar" />
+                        <Avatar id={player.profile.id} avatarUrl={player.profile.avatarUrl} className="pong-avatar" />
                         <span className="pong-ball" aria-hidden="true" />
                       </div>
                       <div className="pong-cup-info">

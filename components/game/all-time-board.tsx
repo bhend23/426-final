@@ -51,7 +51,7 @@ export default function AllTimeBoard({ groupId }: { groupId: string }) {
               {top.map((row, i) => (
                 <li key={row.profile.id} className="podium-place">
                   <span className="sr-only">Number {i + 1}: </span>
-                  <Avatar id={row.profile.id} className="podium-avatar" />
+                  <Avatar id={row.profile.id} avatarUrl={row.profile.avatarUrl} className="podium-avatar" />
                   <p className="podium-name">{row.profile.username}</p>
                   <p className="podium-points">{points(row.points)}</p>
                   <div className="podium-step" aria-hidden="true">
@@ -74,7 +74,7 @@ export default function AllTimeBoard({ groupId }: { groupId: string }) {
           <ul className="shame-photos">
             {shamed.map((row) => (
               <li key={row.profile.id} className="shame-photo">
-                <Avatar id={row.profile.id} className="shame-avatar" />
+                <Avatar id={row.profile.id} avatarUrl={row.profile.avatarUrl} className="shame-avatar" />
                 <p className="podium-name">{row.profile.username}</p>
                 <p className="podium-points">{points(row.points)}</p>
               </li>

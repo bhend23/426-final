@@ -1,5 +1,6 @@
 "use client";
 
+import AvatarEditor from "@/components/avatar-editor";
 import ErrorText from "@/components/error-text";
 import Avatar from "@/components/pixel/avatar";
 import { api, type RouterOutputs } from "@/utils/trpc/api";
@@ -24,6 +25,7 @@ export default function ProfileTab() {
   return (
     <div className="tab-layout">
       <IdCard profile={profile.data} />
+      <AvatarEditor profileId={id} hasAvatar={profile.data.avatarUrl !== null} />
       <BestAnswer profileId={id} />
       <History profileId={id} />
     </div>
@@ -51,7 +53,7 @@ function IdCard({ profile }: { profile: RouterOutputs["profiles"]["getAuthedUser
         <span>PLAYER ID</span>
       </header>
       <div className="id-photo">
-        <Avatar id={profile.id} className="id-avatar" />
+        <Avatar id={profile.id} avatarUrl={profile.avatarUrl} className="id-avatar" />
       </div>
       <div className="id-details">
         <h2 id="id-card-name" className="id-name">{profile.username}</h2>
